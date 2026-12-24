@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel Crime Lab</title>
+<meta name="description" content="A detective game about real spreadsheet disasters. Six playable cases and a scanner for your own Excel files. Runs in the browser, nothing is uploaded.">
+<meta property="og:title" content="Excel Crime Lab">
+<meta property="og:description" content="Real spreadsheet disasters. You find the cell.">
+<meta property="og:image" content="docs/social.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Plan: a forensic lab form. Cool bench grey, ink navy, evidence-tag yellow as the one loud colour,
+   spreadsheet green for the exhibit grid. Condensed stencil-like display caps; mono for cells. */
+:root{--bench:#e6eaee;--paper:#f8fafb;--ink:#14213a;--soft:#4c5a72;--line:#c3ccd6;--tag:#f2c230;--tag-ink:#231a00;--grid:#1c7a4b;--grid-soft:#e3f1e9;--alarm:#c2302a;--alarm-soft:#fbe6e4;--ok:#1c7a4b;--slab:#14213a;--slab-ink:#f8fafb;--ledger:#fff7d6;
+--display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bench:#0e1520;--paper:#162031;--ink:#e7edf5;--soft:#9fb0c6;--line:#2c3b52;--tag:#f2c230;--tag-ink:#231a00;--grid:#58c48d;--grid-soft:#16302a;--alarm:#ff7468;--alarm-soft:#3a1c1e;--ok:#58c48d;--slab:#22345a;--slab-ink:#f8fafb;--ledger:#2a2614}}
+:root[data-theme="dark"]{color-scheme:dark;--bench:#0e1520;--paper:#162031;--ink:#e7edf5;--soft:#9fb0c6;--line:#2c3b52;--tag:#f2c230;--tag-ink:#231a00;--grid:#58c48d;--grid-soft:#16302a;--alarm:#ff7468;--alarm-soft:#3a1c1e;--ok:#58c48d;--slab:#22345a;--slab-ink:#f8fafb;--ledger:#2a2614}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bench);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;line-height:1;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:2px solid var(--ink)}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.brand{font:800 22px/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
+.brand b{background:var(--tag);color:var(--tag-ink);padding:2px 7px;margin-right:6px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav{align-items:center}
+.nav span{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-right:2px}
+.nav a{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;text-decoration:none;padding:9px 9px 7px;border:1.5px solid transparent;border-bottom:4px solid var(--c,transparent)}
+.nav a:hover{border-color:var(--line)}
+.nav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.brand{white-space:nowrap}
+@media (max-width:480px){.top .wrap{flex-direction:column;align-items:flex-start;gap:8px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>XL</b>Crime Lab</div>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+  </div>
+</header>
+
+<style>
+.hero{padding:28px 0 22px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end}
+.caseno{font:600 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+.hero h1{font-size:clamp(48px,8vw,104px);font-weight:900;letter-spacing:.005em}
+.hero h1 span{display:inline-block;background:var(--tag);color:var(--tag-ink);padding:0 .09em;margin-left:-.09em}
+.lede{margin-top:16px;max-width:56ch;font-size:17px;color:var(--soft)}
+.lede strong{color:var(--ink);font-weight:600}
+.tagcard{background:var(--tag);color:var(--tag-ink);padding:14px 16px 12px;position:relative;font:500 13px/1.5 var(--mono);clip-path:polygon(18px 0,100% 0,100% 100%,0 100%,0 18px)}
+.tagcard h2{font-size:15px;letter-spacing:.14em;font-weight:800;border-bottom:1.5px solid var(--tag-ink);padding-bottom:7px;margin-bottom:8px}
+.tagcard dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+.tagcard dt{opacity:.72;text-transform:uppercase;font-size:11px;letter-spacing:.08em;padding-top:2px}
+.tagcard dd{margin:0;font-weight:600}
+@media (max-width:760px){.hero .wrap{grid-template-columns:1fr;gap:18px}.hero{padding-top:20px}}
+</style>
+<div class="view" id="v-case-01">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="caseno">Case 01</p>
+      <h1>The <span>$24 million</span> paste</h1>
+      <p class="lede">In May 2003 a power trader sent its bids to an auction in New York. The numbers were real. The rows they sat in were not. <strong>Find what went wrong before the bids go out.</strong></p>
+    </div>
+    <aside class="tagcard" aria-label="Evidence tag">
+      <h2>Evidence tag</h2>
+      <dl>
+        <dt>Firm</dt><dd>TransAlta, Canada</dd>
+        <dt>Desk</dt><dd>Annapolis, Maryland</dd>
+        <dt>When</dt><dd>May 2003</dd>
+        <dt>Item</dt><dd>Bid sheet, power transmission contracts</dd>
+        <dt>Loss</dt><dd>US$24 million</dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+
+<style>
+.lab{padding-bottom:36px}
+.lab .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+.panel{background:var(--paper);border:1.5px solid var(--ink);padding:16px;position:sticky;top:12px;display:grid;gap:14px}
+.panel h2{font-size:22px;font-weight:800}
+.rule{font:500 13px/1.45 var(--mono);border-left:4px solid var(--tag);padding:2px 0 2px 10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;color:var(--soft);font-size:15px;line-height:1.35}
+.steps li::before{content:counter(s);font:600 13px/26px var(--mono);text-align:center;border:1.5px solid var(--line);height:28px}
+.steps li[data-s="now"]{color:var(--ink);font-weight:600}
+.steps li[data-s="now"]::before{background:var(--tag);color:var(--tag-ink);border-color:var(--tag-ink)}
+.steps li[data-s="done"]::before{content:"✓";background:var(--ok);color:var(--paper);border-color:var(--ok)}
+.steps li[data-s="done"]{text-decoration:line-through;text-decoration-thickness:1px}
+.scorebox{display:flex;justify-content:space-between;align-items:end;border-top:1.5px dashed var(--line);padding-top:12px}
+.scorebox span{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--soft);display:block;margin-bottom:4px}
+.scorebox b{font:800 44px/0.9 var(--display);font-variant-numeric:tabular-nums}
+.btn{border:1.5px solid var(--ink);background:var(--paper);padding:9px 12px;font:600 14px/1.2 var(--body);min-height:42px;border-radius:0}
+.btn:hover{background:var(--grid-soft)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn.go{background:var(--tag);color:var(--tag-ink);border-color:var(--tag-ink)}
+.btn.go:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hintout{font-size:14px;line-height:1.45;background:var(--grid-soft);padding:9px 11px;border-left:4px solid var(--grid)}
+.hintout:empty{display:none}
+
+.exhibit{background:var(--paper);border:1.5px solid var(--ink);min-width:0}
+.exhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1.5px solid var(--ink)}
+.exhead h2{font-size:22px;font-weight:800}
+.exhead small{font:500 11px/1.3 var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.fbar{display:grid;grid-template-columns:54px 30px minmax(0,1fr);border-bottom:1px solid var(--line);font:500 14px/1 var(--mono)}
+.fbar>*{padding:10px;min-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .addr{border-right:1px solid var(--line);text-align:center;font-weight:600}
+.fbar .fx{padding-left:2px;padding-right:2px;border-right:1px solid var(--line);color:var(--soft);font-style:italic;text-align:center}
+.note{padding:11px 12px;font-size:15px;line-height:1.45;border-bottom:1.5px solid var(--ink);min-height:66px;display:flex;gap:10px;align-items:flex-start}
+.note i{flex:none;font:600 11px/1 var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:5px 6px;margin-top:2px}
+.note[data-k="bad"] i{background:var(--alarm)}
+.note[data-k="good"] i{background:var(--ok)}
+.gridwrap{overflow-x:auto}
+table.sheet{border-collapse:collapse;width:100%;font:400 14px/1 var(--mono);font-variant-numeric:tabular-nums}
+.sheet th{background:var(--grid-soft);color:var(--grid);font-weight:600;border:1px solid var(--line);padding:6px 4px;text-align:center;font-size:12px}
+.sheet thead tr.names th{background:var(--grid);color:var(--paper);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:8px 6px}
+.sheet th.rn{width:34px;min-width:34px}
+.sheet td{border:1px solid var(--line);padding:0;height:36px}
+.sheet td button{display:block;width:100%;height:36px;border:0;background:none;padding:0 8px;text-align:right;font:inherit;white-space:nowrap;position:relative}
+.sheet td.txt button{text-align:left;font-family:var(--body);font-size:14px}
+.sheet td button:hover{background:var(--grid-soft)}
+.sheet td.sel button{outline:2.5px solid var(--grid);outline-offset:-2.5px;background:var(--grid-soft)}
+.sheet td.flag button{background:var(--alarm-soft);color:var(--alarm);font-weight:600}
+.sheet td.flag button::before{content:"▲";font-size:9px;position:absolute;left:5px;top:4px}
+.sheet td.origin button{box-shadow:inset 0 0 0 2.5px var(--alarm)}
+.sheet td.match button{background:var(--tag);color:var(--tag-ink);font-weight:600}
+.sheet td.fixed button{background:var(--grid-soft);color:var(--ok);font-weight:600;animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}
+.sheet td.lens button{color:var(--soft)}
+.sheet td.lens.off button{color:var(--alarm);font-weight:600}
+.sheet td.lens.on button{color:var(--ok)}
+@keyframes rise{from{transform:translateY(36px);opacity:.2}to{transform:none;opacity:1}}
+.verdict{border-top:1.5px solid var(--ink);padding:16px 12px 18px;display:grid;gap:10px}
+.verdict h3{font-size:22px;font-weight:800}
+.verdict p{color:var(--soft);font-size:15px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices .btn{text-align:left;font-weight:500}
+.choices .btn[data-x="no"]{border-color:var(--alarm);color:var(--alarm);text-decoration:line-through}
+.recon{padding:9px 12px;font:400 12px/1.45 var(--mono);color:var(--soft);border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media (max-width:900px){.lab .wrap{grid-template-columns:1fr}.panel{position:static;order:-1}.choices{grid-template-columns:1fr}}
+@media (max-width:480px){.wrap{padding:0 16px}.sheet{font-size:13px}.sheet td.txt button{font-size:12px;line-height:1.15;padding:0 5px;white-space:normal}.sheet td button{padding:0 5px}.sheet th.rn{width:24px;min-width:24px}.sheet thead tr.names th{font-size:10px;padding:6px 3px;letter-spacing:0}}
+</style>
+<main class="lab">
+  <div class="wrap">
+
+    <section class="exhibit" aria-labelledby="exh">
+      <div class="exhead">
+        <h2 id="exh">Exhibit A: the bid sheet</h2>
+        <small>Sorted by Worth, high to low</small>
+      </div>
+      <div class="tools">
+        <button class="btn go" id="flagBtn" type="button" disabled>Flag selected cell</button>
+        <button class="btn" id="lensBtn" type="button" aria-pressed="false">Ratio lens</button>
+        <button class="btn" id="printBtn" type="button" aria-pressed="false" hidden>Fingerprint tool</button>
+        <button class="btn" id="viewBtn" type="button" aria-pressed="false" hidden>Show the broken sheet</button>
+      </div>
+      <div class="fbar" aria-label="Formula bar">
+        <div class="addr" id="addr">&nbsp;</div><div class="fx">fx</div><div id="fval">Select a cell</div>
+      </div>
+      <div class="note" id="note" role="status" aria-live="polite"><i>Lab</i><span id="noteText">Tap any cell to inspect it. Looking is free. Flagging the wrong cell costs points.</span></div>
+      <div class="gridwrap">
+        <table class="sheet" id="sheet" aria-label="Bid sheet, reconstruction">
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="verdict" id="verdict" hidden>
+        <h3>Your verdict: what happened?</h3>
+        <p>Use the Fingerprint tool on a few bad bids first. It shows which Worth each bid was really made from.</p>
+        <div class="choices" id="choices"></div>
+      </div>
+      <p class="recon">Reconstruction. The real file was never published. These contracts and numbers are invented to show the same kind of mistake.</p>
+    </section>
+
+    <aside class="panel" aria-label="Investigation">
+      <h2>Your investigation</h2>
+      <p class="rule">Desk rule: a bid is always 80% of what the contract is worth to us. Never more.</p>
+      <ol class="steps" id="steps">
+        <li data-s="now">Flag one bid that breaks the desk rule.</li>
+        <li data-s="todo">Flag the first bad bid. Where does the damage start?</li>
+        <li data-s="todo">Name the cause.</li>
+      </ol>
+      <button class="btn" id="hintBtn" type="button">Ask the lab for a hint (−15)</button>
+      <div class="hintout" id="hintOut" role="status" aria-live="polite"></div>
+      <div class="scorebox">
+        <div><span>Score</span><b id="score">100</b></div>
+        <div style="text-align:right"><span>Best on this device</span><b id="best" style="font-size:26px">–</b></div>
+      </div>
+    </aside>
+
+  </div>
+</main>
+
+<style>
+.closed{background:var(--slab);color:var(--slab-ink);padding:40px 0 44px}
+.closed .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px;align-items:start}
+.stamp{display:inline-block;font:900 clamp(40px,7vw,76px)/.95 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--tag);border:5px solid var(--tag);padding:10px 18px 6px;transform:rotate(-5deg);animation:thud .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes thud{from{transform:rotate(-5deg) scale(2.4);opacity:0}to{transform:rotate(-5deg) scale(1);opacity:1}}
+.rank{margin-top:26px;font:500 13px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em;opacity:.8}
+.rank b{display:block;font:800 40px/1 var(--display);letter-spacing:.03em;opacity:1;color:var(--slab-ink);margin-top:4px}
+.closed .btn{background:transparent;color:var(--slab-ink);border-color:var(--slab-ink);margin:18px 8px 0 0}
+.closed .btn.go{background:var(--tag);color:var(--tag-ink);border-color:var(--tag)}
+.closed .btn:hover{background:rgba(255,255,255,.12)}
+.closed .btn.go:hover{background:var(--tag)}
+.file h3{font-size:26px;font-weight:800;color:var(--tag);margin:0 0 8px}
+.file h3:not(:first-child){margin-top:24px}
+.file p{max-width:62ch;opacity:.92}
+.file p+p{margin-top:10px}
+.file code{font:500 14px/1 var(--mono);background:rgba(255,255,255,.12);padding:2px 6px}
+.file ol{margin:8px 0 0;padding-left:20px;max-width:60ch}
+.file li+li{margin-top:6px}
+.src{margin-top:22px;font:400 12px/1.6 var(--mono);opacity:.75}
+@media (max-width:820px){.closed .wrap{grid-template-columns:1fr;gap:26px}}
+</style>
+<section class="closed" id="closed" hidden aria-labelledby="cc">
+  <div class="wrap">
+    <div>
+      <div class="stamp" id="cc">Case closed</div>
+      <p class="rank">Final score <span id="finalScore">0</span> of 100<b id="rankName">Field analyst</b></p>
+      <button class="btn go" id="copyBtn" type="button">Copy my result</button>
+      <button class="btn" id="againBtn" type="button">Play again</button>
+      <p class="rank" id="copyMsg" role="status" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+    <div class="file">
+      <h3>What really happened</h3>
+      <p>TransAlta was bidding for contracts that hedge the cost of moving power across New York. While the desk did its final sort and ranking, a cut-and-paste step left rows of data misaligned. The file went to the auction that way.</p>
+      <p>The company ended up with more contracts than it wanted, at higher prices than it meant to pay. It announced the mistake in June 2003 and took a charge of US$24 million. Its chief executive called it “literally a cut-and-paste error in an Excel spreadsheet”.</p>
+      <h3>Why nobody saw it</h3>
+      <p>Every number in the bid column was a sensible number. The column still ran from high to low. Only the link between a bid and its own row was broken, and pasted values carry no link at all.</p>
+      <h3>The check that catches it</h3>
+      <ol>
+        <li>Keep a check column next to anything you paste. Here <code>=D2/C2</code> should read 80% in every row.</li>
+        <li>Sort the whole table as one block. Never sort or paste one column alone.</li>
+        <li>Before a file leaves your desk, have a second person test three rows by hand.</li>
+      </ol>
+      <p class="src">Sources: <a href="https://www.theregister.com/2003/06/19/excel_snafu_costs_firm_24m/">The Register, 19 June 2003</a> · <a href="https://www.petroleumnews.com/pnarchpop/490715843.shtml">Petroleum News, 3 August 2003</a> · <a href="https://www.cio.com/article/2438188/enterprise-software/eight-of-the-worst-spreadsheet-blunders.html">CIO, Eight of the worst spreadsheet blunders</a></p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<style>
+.view[hidden]{display:none}
+.filelist{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.filebtn{border:1.5px solid var(--line);background:var(--paper);padding:8px 10px;text-align:left;display:grid;gap:3px;border-radius:0;min-height:54px}
+.filebtn b{font:600 13px/1.2 var(--mono);overflow-wrap:anywhere}
+.filebtn span{font-size:13px;line-height:1.3;color:var(--soft)}
+.filebtn strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.filebtn:hover{background:var(--grid-soft)}
+.filebtn[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--tag)}
+.filebtn.miss{border-color:var(--alarm)}
+.filebtn.miss span{color:var(--alarm);font-weight:600}
+.goform{display:flex;gap:0;align-items:stretch}
+.goform label{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--soft);align-self:center;margin-right:8px}
+.goform input{width:104px;border:1.5px solid var(--ink);border-right:0;background:var(--paper);color:var(--ink);font:500 15px/1 var(--mono);padding:0 8px;min-height:42px;border-radius:0}
+.statusbar{padding:8px 12px;font:500 12px/1.4 var(--mono);color:var(--soft);border-bottom:1.5px solid var(--ink);background:var(--grid-soft)}
+.rowsheet td{padding:0 8px;height:36px;white-space:nowrap}
+.rowsheet td.hd{background:var(--grid);color:var(--paper);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.rowsheet td.pos{color:var(--alarm);font-weight:600}
+.rowsheet td.mt{color:var(--line);font-style:italic;text-align:center}
+.rowsheet th.rn{width:76px;min-width:76px;padding:0}
+.rowsheet th.rn button{width:100%;height:36px;border:0;background:none;font:inherit;color:inherit;padding:0 6px;text-align:right}
+.rowsheet tr[data-r]{cursor:pointer}
+.rowsheet tr[data-r]:hover td{background:var(--grid-soft)}
+.rowsheet tr.sel td,.rowsheet tr.sel th{background:var(--grid-soft);box-shadow:inset 0 2px 0 var(--grid),inset 0 -2px 0 var(--grid)}
+.rowsheet tr.origin td,.rowsheet tr.origin th{background:var(--alarm-soft);box-shadow:inset 0 2px 0 var(--alarm),inset 0 -2px 0 var(--alarm)}
+.rowsheet tr.endrow td{background:var(--tag);color:var(--tag-ink);font:600 13px/1.4 var(--mono);padding:9px 12px;height:auto;white-space:normal;border:0;border-top:6px solid var(--tag-ink)}
+@media (max-width:480px){.rowsheet th.rn{width:62px;min-width:62px}.rowsheet td{padding:0 5px}.goform input{width:86px}.rowsheet .labc{display:none}}
+</style>
+<div class="view" id="v-case-02" hidden>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="caseno">Case 02</p>
+      <h1>The <span>65,536th</span> row</h1>
+      <p class="lede">In autumn 2020, labs in England sent their test results to the public health agency as long text files. The agency loaded them into an old kind of Excel sheet. One day a file was longer than the sheet. <strong>Find where the results stopped.</strong></p>
+    </div>
+    <aside class="tagcard" aria-label="Evidence tag">
+      <h2>Evidence tag</h2>
+      <dl>
+        <dt>Body</dt><dd>Public Health England</dd>
+        <dt>When</dt><dd>25 Sep to 2 Oct 2020</dd>
+        <dt>Item</dt><dd>Lab results template, .xls format</dd>
+        <dt>Lost</dt><dd>15,841 positive cases left out of the daily figures</dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+<main class="lab">
+  <div class="wrap">
+    <section class="exhibit" aria-labelledby="b-exh">
+      <div class="exhead">
+        <h2 id="b-exh">Exhibit B: today's lab files</h2>
+        <small>Each file is loaded into one .xls sheet</small>
+      </div>
+      <div class="filelist" id="b-files" role="group" aria-label="Lab files"></div>
+      <div class="tools">
+        <button class="btn go" id="b-flagBtn" type="button">Flag this file</button>
+        <button class="btn" id="b-lastBtn" type="button">Jump to last row</button>
+        <button class="btn" id="b-topBtn" type="button">Top</button>
+        <button class="btn" id="b-upBtn" type="button" aria-label="Up nine rows">▲</button>
+        <button class="btn" id="b-downBtn" type="button" aria-label="Down nine rows">▼</button>
+        <form class="goform" id="b-goForm">
+          <label for="b-goRow">Go to row</label>
+          <input id="b-goRow" type="number" inputmode="numeric" min="1" placeholder="70000">
+          <button class="btn" type="submit">Go</button>
+        </form>
+      </div>
+      <div class="note" id="b-note" role="status" aria-live="polite"><i>Lab</i><span id="b-noteText">Five labs sent their results today. Open each file and check that nothing is missing.</span></div>
+      <div class="statusbar" id="b-status"></div>
+      <div class="gridwrap">
+        <table class="sheet rowsheet" aria-label="Lab results sheet, reconstruction"><tbody id="b-tbody"></tbody></table>
+      </div>
+      <div class="verdict" id="b-verdict" hidden>
+        <h3>Your verdict: what happened?</h3>
+        <p>The lab sent 91,204 results. The sheet holds 65,535 and then stops.</p>
+        <div class="choices" id="b-choices"></div>
+      </div>
+      <p class="recon">Reconstruction. Lab names, file names and results are invented. The real files held several rows for each test, so far fewer cases fitted in one sheet.</p>
+    </section>
+    <aside class="panel" aria-label="Investigation">
+      <h2>Your investigation</h2>
+      <p class="rule">Intake rule: every result a lab sends must be in the sheet. Rows sent = rows loaded.</p>
+      <ol class="steps" id="b-steps">
+        <li data-s="now">Flag the file where the sheet holds fewer results than the lab sent.</li>
+        <li data-s="todo">In that sheet, flag the last row that exists.</li>
+        <li data-s="todo">Name the cause.</li>
+      </ol>
+      <button class="btn" id="b-hintBtn" type="button">Ask the lab for a hint (−15)</button>
+      <div class="hintout" id="b-hintOut" role="status" aria-live="polite"></div>
+      <div class="scorebox">
+        <div><span>Score</span><b id="b-score">100</b></div>
+        <div style="text-align:right"><span>Best on this device</span><b id="b-best" style="font-size:26px">–</b></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<section class="closed" id="b-closed" hidden aria-labelledby="b-cc">
+  <div class="wrap">
+    <div>
+      <div class="stamp" id="b-cc">Case closed</div>
+      <p class="rank">Final score <span id="b-finalScore">0</span> of 100<b id="b-rankName">Field analyst</b></p>
+      <button class="btn go" id="b-copyBtn" type="button">Copy my result</button>
+      <button class="btn" id="b-againBtn" type="button">Play again</button>
+      <p class="rank" id="b-copyMsg" role="status" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+    <div class="file">
+      <h3>What really happened</h3>
+      <p>Testing labs sent their positive results to Public Health England as text files. An automated step loaded each file into an Excel template saved in the old .xls format, which cannot hold more than 65,536 rows. When the files grew past that, the extra rows were dropped.</p>
+      <p>Between 25 September and 2 October 2020, 15,841 positive cases were left out of the daily figures, and their details reached contact tracers late. The agency found the problem on the night of 2 October and afterwards split the files into smaller batches.</p>
+      <h3>Why nobody saw it</h3>
+      <p>Nothing failed. The file opened, the sheet was full of tidy rows and no warning appeared. A sheet that is exactly full looks the same as a sheet that is complete.</p>
+      <h3>The check that catches it</h3>
+      <ol>
+        <li>Count the rows that came in and the rows that were loaded. If the two numbers differ, stop.</li>
+        <li>Do not move data through .xls. The .xlsx format holds 1,048,576 rows, and a database holds more.</li>
+        <li>Treat a sheet that ends on row 65,536 or row 1,048,576 as cut off until you have proved it is not.</li>
+      </ol>
+      <p class="src">Sources: <a href="https://www.gov.uk/government/news/phe-statement-on-delayed-reporting-of-covid-19-cases">Public Health England statement, 4 October 2020</a> · <a href="https://www.theregister.com/2020/10/05/excel_england_coronavirus_contact_error/">The Register, 5 October 2020</a> · <a href="https://www.itnews.com.au/news/file-format-fail-behind-englands-covid-case-underreporting-554318">iTnews, File format fail</a></p>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+.scan{padding-bottom:40px}
+.scan .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+.drop{display:grid;gap:10px;justify-items:start;border:2.5px dashed var(--ink);background:var(--paper);padding:26px 20px}
+.drop.over{background:var(--grid-soft);border-style:solid}
+.drop h2{font-size:30px;font-weight:900}
+.drop p{color:var(--soft);max-width:60ch}
+.drop .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filepick{position:relative;display:inline-block}
+.filepick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.filepick input:focus-visible+span{outline:3px solid var(--tag);outline-offset:2px}
+.filepick span{display:inline-block}
+.private{font:500 12px/1.5 var(--mono);color:var(--soft)}
+#s-status{font:500 13px/1.4 var(--mono);min-height:20px}
+#s-status[data-k="bad"]{color:var(--alarm)}
+.checks{background:var(--paper);border:1.5px solid var(--ink);padding:16px}
+.checks h2{font-size:22px;font-weight:800;margin-bottom:10px}
+.checks ol{margin:0;padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.4}
+.checks p{margin-top:12px;font-size:13px;color:var(--soft);line-height:1.45}
+.results{margin-top:18px;display:grid;gap:16px}
+.sum{background:var(--slab);color:var(--slab-ink);padding:16px 18px}
+.sum h2{font-size:26px;font-weight:800;overflow-wrap:anywhere}
+.sum p{font:500 12px/1.5 var(--mono);opacity:.8;margin-top:4px}
+.chips{list-style:none;display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0;padding:0}
+.chips li{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border:1.5px solid currentColor}
+.chips b{font:800 22px/1 var(--display);margin-right:6px;vertical-align:-2px}
+.chips .fix{color:var(--tag)}
+.clean{background:var(--grid-soft);border-left:4px solid var(--grid);padding:12px 14px}
+.sheetres{background:var(--paper);border:1.5px solid var(--ink)}
+.sheetres h3{font-size:20px;font-weight:800;padding:10px 12px;border-bottom:1.5px solid var(--ink);overflow-wrap:anywhere}
+.sheetres ol{list-style:none;margin:0;padding:0}
+.sheetres li{display:grid;grid-template-columns:58px 64px minmax(0,1fr);gap:10px;padding:11px 12px;border-bottom:1px solid var(--line);align-items:start}
+.sheetres li:last-child{border-bottom:0}
+.sev{font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:6px 4px;text-align:center;border:1.5px solid var(--line);color:var(--soft)}
+li.fix .sev{background:var(--alarm);color:var(--paper);border-color:var(--alarm)}
+li.check .sev{background:var(--tag);color:var(--tag-ink);border-color:var(--tag-ink)}
+.addr{font:600 14px/1.6 var(--mono);overflow-wrap:anywhere}
+.sheetres strong{font-weight:600}
+.sheetres li p{font-size:14px;line-height:1.45;color:var(--soft);margin-top:2px}
+.sheetres code{display:inline-block;margin-top:6px;font:500 13px/1.4 var(--mono);background:var(--grid-soft);padding:3px 7px;overflow-wrap:anywhere}
+.cut{padding:9px 12px;font:500 12px/1.5 var(--mono);color:var(--soft)}
+@media (max-width:900px){.scan .wrap{grid-template-columns:1fr}}
+@media (max-width:480px){.sheetres li{grid-template-columns:52px minmax(0,1fr)}.sheetres li>div{grid-column:1/-1}}
+</style>
+<div class="view" id="v-scanner" hidden>
+<section class="hero">
+  <div class="wrap" style="grid-template-columns:1fr">
+    <div>
+      <p class="caseno">Your own evidence</p>
+      <h1>Scan <span>your sheet</span></h1>
+      <p class="lede">The mistakes in the case files are still being made every day. Give the lab one of your own files and it lists the cells that deserve a second look.</p>
+    </div>
+  </div>
+</section>
+<section class="scan">
+  <div class="wrap">
+    <div>
+      <div class="drop" id="s-drop">
+        <h2>Drop a spreadsheet here</h2>
+        <p>Excel (.xlsx, .xls), OpenDocument (.ods) or .csv, up to 40 MB.</p>
+        <div class="row">
+          <label class="filepick"><input type="file" id="s-file" accept=".xlsx,.xlsm,.xls,.ods,.csv" aria-label="Choose a spreadsheet file"><span class="btn go">Choose a file</span></label>
+          <button class="btn" id="s-sampleBtn" type="button">Try a broken sample</button>
+        </div>
+        <p class="private">Your file is read inside this browser tab. It is not uploaded or stored anywhere.</p>
+        <p id="s-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="results" id="s-results" hidden></div>
+    </div>
+    <aside class="checks">
+      <h2>What the lab looks for</h2>
+      <ol>
+        <li>A typed number sitting in a column of formulas</li>
+        <li>A formula that does not match its neighbours</li>
+        <li>A SUM or AVERAGE whose range stops before the data does</li>
+        <li>Numbers stored as text, which totals skip</li>
+        <li>Error values such as #REF! and #DIV/0!</li>
+        <li>A sheet that ends exactly on the row limit</li>
+        <li>Hidden rows, columns and sheets</li>
+        <li>The same number twice in a row where values rarely repeat</li>
+      </ol>
+      <p>A finding is a reason to look, not proof of a mistake. A clean scan is not proof that the numbers are right.</p>
+    </aside>
+  </div>
+</section>
+</div>
+
+
+<style>
+.ask{border-top:1.5px solid var(--ink);padding:16px 12px 18px;display:grid;gap:10px}
+.ask h3{font-size:22px;font-weight:800}
+.ask p{color:var(--soft);font-size:15px}
+.ask .work{font:500 15px/1.9 var(--mono);color:var(--ink)}
+.numrow{display:flex;gap:8px;flex-wrap:wrap}
+.numrow .btn{min-width:84px;font:600 16px/1.2 var(--mono)}
+.numrow .btn[data-x="no"]{border-color:var(--alarm);color:var(--alarm);text-decoration:line-through}
+.rowsheet tr.gap td,.rowsheet tr.gap th{border-bottom:5px double var(--ink)}
+.rowsheet tr.was td,.rowsheet tr.was th{background:color-mix(in srgb,var(--tag) 26%,var(--paper))}
+.rowsheet.reveal tr.was{animation:rise .45s both}
+.sheet td.inrange{background:color-mix(in srgb,var(--tag) 34%,var(--paper))}
+.sheet td.outrange{background:var(--alarm-soft)}
+.sheet td.outrange button{color:var(--alarm);font-weight:600}
+.sheet td.grown{animation:rise .5s both}
+.sheet tr.avgrow td{border-top:2.5px solid var(--ink)}
+.sheet tr.avgrow button{font-weight:600}
+.sheet td.plain{padding:0 8px;height:36px}
+.sheet td.num{text-align:right}
+.sheet td.flagcell{background:var(--alarm-soft);color:var(--alarm);font-weight:600}
+.sheet td.fixedcell{background:var(--grid-soft);color:var(--ok);font-weight:600;animation:rise .5s both;animation-delay:calc(var(--i)*80ms)}
+.sheet td.hdc{background:var(--grid);color:var(--paper);font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;text-align:center;height:auto}
+.sheet td.totcell button{font-weight:600}
+.meter{display:grid;grid-template-columns:auto minmax(70px,1fr) auto;gap:10px;align-items:center;width:100%;font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--soft)}
+.meter .bar{height:18px;border:1.5px solid var(--ink);background:var(--paper)}
+.meter .bar i{display:block;height:100%;background:var(--tag);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.meter b{font:600 14px/1 var(--mono);color:var(--ink);text-transform:none;letter-spacing:0}
+.tokens{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:600 19px/1 var(--mono)}
+.tokens .eq{font-size:26px}
+.tok{display:inline-block;border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:13px 12px;font:inherit;border-radius:0}
+button.tok:not(:disabled):hover{background:var(--grid-soft)}
+.tok[data-x="no"]{border-color:var(--alarm);color:var(--alarm);text-decoration:line-through}
+.tok.hit{background:var(--alarm-soft);border-color:var(--alarm);color:var(--alarm)}
+.tok.ok{background:var(--grid-soft);border-color:var(--ok);color:var(--ok)}
+.twin{display:grid;grid-template-columns:1fr 1fr}
+.twin h3{font-size:15px;font-weight:800;letter-spacing:.12em;padding:10px 12px}
+.paper{background:var(--ledger);border-right:1.5px solid var(--ink)}
+.paper table{width:100%;border-collapse:collapse;font:500 14px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.paper td{padding:0 12px;height:37px;border-top:1px dashed var(--line)}
+.paper td.num{text-align:right}
+.paper tr.mark td{background:var(--alarm-soft);color:var(--alarm);font-weight:600}
+.paper tr.tot td{border-top:2px solid var(--ink);font-weight:600}
+@media (max-width:640px){.twin{grid-template-columns:1fr}.paper{border-right:0;border-bottom:1.5px solid var(--ink)}}
+</style>
+<div id="more-views"></div>
+
+<style>
+.files{padding:34px 0 46px}
+.files h2{font-size:34px;font-weight:900;margin-bottom:6px}
+.files>.wrap>p{color:var(--soft);margin-bottom:18px}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.cards li{background:var(--paper);border:1.5px solid var(--line);padding:14px;display:grid;gap:6px;align-content:start}
+.cards li.open{border-color:var(--ink);border-top:8px solid var(--tag);box-shadow:6px 6px 0 var(--tag)}
+.cards .n{font:600 12px/1 var(--mono);letter-spacing:.12em;color:var(--soft);text-transform:uppercase;display:flex;justify-content:space-between}
+.cards .n em{font-style:normal;color:var(--tag-ink);background:var(--tag);padding:2px 5px;margin:-2px 0}
+.cards li:not(.open) .n em{background:none;color:var(--soft);border:1px solid var(--line)}
+.cards h3{font-size:24px;font-weight:800}
+.cards h3 a{text-decoration:none}
+.cards h3 a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--tag)}
+.cards p{font-size:14px;color:var(--soft);line-height:1.4}
+footer{border-top:2px solid var(--ink);padding:14px 0 26px;font:400 12px/1.6 var(--mono);color:var(--soft)}
+</style>
+<section class="files" aria-labelledby="cf">
+  <div class="wrap">
+    <h2 id="cf">Case files</h2>
+    <p>Every case is a real event. Every sheet is a reconstruction you can search. Then <a href="#scanner">scan your own sheet</a> for the same mistakes.</p>
+    <ul class="cards" id="cards"></ul>
+  </div>
+</section>
+<footer><div class="wrap">Excel Crime Lab is a learning game. It is not affiliated with Microsoft or with any company named in a case.</div></footer>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/case01.js"></script>
+<script src="js/case02.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/case03.js"></script>
+<script src="js/case04.js"></script>
+<script src="js/case05.js"></script>
+<script src="js/case06.js"></script>
+<script src="js/scanner.js"></script>
+<script>XL.boot();</script>
+</body>
+</html>
