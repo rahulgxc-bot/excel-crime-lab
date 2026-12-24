@@ -3,22 +3,46 @@
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
-var MAX_CELLS=400000,MAX_SHOWN=60;
+var MAX_CELLS=400000,MAX_SHOWN=60,GAP=3;
 var AGG=/\b(SUM|AVERAGE|COUNT|COUNTA|MIN|MAX|MEDIAN|SUBTOTAL)\s*\(/i;
 var AGG_RANGE=/\b(SUM|AVERAGE|COUNT|COUNTA|MIN|MAX|MEDIAN)\(\s*(\$?[A-Z]{1,3}\$?\d+):(\$?[A-Z]{1,3}\$?\d+)\s*\)/gi;
+var AGG_ROW=/\b(?:SUM|AVERAGE|COUNT|COUNTA|MIN|MAX|MEDIAN)\([A-Z]{1,3}(\d+):[A-Z]{1,3}(\d+)\)/i;
 var REF=/(^|[^A-Za-z0-9_.$'])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(!])/g;
 var NUMTEXT=/^\s*[-+]?(\d{1,3}(,\d{2,3})+|\d+)(\.\d+)?\s*%?\s*$/;
 
 function colNum(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+s.charCodeAt(i)-64;return n-1;}
 /* A formula rewritten as offsets from its own cell, so =B2*C2 in row 2 and =B3*C3 in row 3 read the same. */
 function pattern(f,r,c){
-  return String(f).replace(/"[^"]*"/g,'""').replace(REF,function(m,pre,ca,col,ra,row){
+  return String(f).replace(/^\s*\+/,"").replace(/"[^"]*"/g,'""').replace(REF,function(m,pre,ca,col,ra,row){
     var cc=colNum(col),rr=+row-1;
     return pre+(ca?"C"+cc:"C["+(cc-c)+"]")+(ra?"R"+rr:"R["+(rr-r)+"]");
   });
 }
 function isNum(cell){return !!cell&&cell.t==="n";}
 function hasF(cell){return !!cell&&typeof cell.f==="string"&&cell.f.length>0;}
+function isYear(v){return v>=1900&&v<=2100&&v===Math.floor(v);}
+/* =(E2-F2)*C2 and =C2*(E2-F2) are the same sum, so factors are put in one order before comparing. */
+function same(p){
+  var out=[],d=0,cur="",i,ch;
+  for(i=0;i<p.length;i++){ch=p[i];
+    if(ch==="("||ch==="[")d++;else if(ch===")"||ch==="]")d--;
+    if(d===0&&(ch==="+"||ch==="-"||ch==="/"||ch==="&"||ch==="<"||ch===">"||ch==="="||ch==="^"||ch===","))return p;
+    if(d===0&&ch==="*"){out.push(cur);cur="";}else cur+=ch;}
+  out.push(cur);
+  return out.sort().join("*");
+}
+/* Neighbouring cells with the same formula pattern repeat one mistake, so they are listed once. */
+function fold(X,list){
+  var out=[],open={};
+  list.forEach(function(f){
+    if(f.r===undefined){out.push(f);return;}
+    var k=f.kind+"|"+f.key,g=open[k];
+    if(g&&Math.abs(f.r-g.r2)<=1&&Math.abs(f.c-g.c2)<=1){g.more++;g.r2=f.r;g.c2=f.c;return;}
+    f.more=0;f.r2=f.r;f.c2=f.c;open[k]=f;out.push(f);
+  });
+  out.forEach(function(f){if(f.more)f.text+=" The same thing repeats in "+f.more+" more cell"+(f.more>1?"s":"")+", up to "+X.utils.encode_cell({r:f.r2,c:f.c2})+".";});
+  return out;
+}
 
 function scanSheet(X,ws,name){
   var out={name:name,findings:[],cells:0,rows:0,cols:0,cut:false};
@@ -29,8 +53,13 @@ function scanSheet(X,ws,name){
   if((lastR-R.s.r+1)*out.cols>MAX_CELLS){lastR=R.s.r+Math.floor(MAX_CELLS/out.cols)-1;out.cut=true;}
   var A=function(r,c){return X.utils.encode_cell({r:r,c:c});};
   var get=function(r,c){return ws[A(r,c)];};
-  var add=function(sev,kind,r,c,text,formula){out.findings.push({sev:sev,kind:kind,addr:A(r,c),text:text,formula:formula||""});};
-  var r,c,cell;
+  var add=function(sev,kind,r,c,text,formula,key){out.findings.push({sev:sev,kind:kind,addr:A(r,c),text:text,formula:formula||"",r:r,c:c,key:key===undefined?A(r,c):key});};
+  var pat=function(rr,cc){var x=rr<0||cc<0?null:get(rr,cc);return hasF(x)?same(pattern(x.f,rr,cc)):"";};
+  /* True when the cell to the left or right is built the same way: the row is one line of the model, not a slip. */
+  var rowAgrees=function(rr,cc,p){return pat(rr,cc-1)===p||pat(rr,cc+1)===p;};
+  /* A typed number in a neighbouring column that is otherwise calculated: the whole row was filled in by hand. */
+  var typedRow=function(rr,cc){var x=cc<0?null:get(rr,cc);return isNum(x)&&!hasF(x)&&(hasF(get(rr-1,cc))||hasF(get(rr+1,cc)));};
+  var r,c,cell,passed=0,passedAt="";
 
   if(out.rows===65536||out.rows===1048576)
     out.findings.push({sev:"fix",kind:"Sheet is full",addr:"Row "+XL.fmt(out.rows),formula:"",
@@ -46,10 +75,15 @@ function scanSheet(X,ws,name){
         if(top!==null&&nF/seg.length>=0.6&&counts[top]>=3){
           var ex=seg.filter(function(s){return s.p===top;})[0];
           seg.forEach(function(s,i){
-            if(!s.p){add("fix","Typed number among formulas",s.r,c,"Every neighbour in this column is calculated, but this cell holds a typed number ("+s.v+"). It will not update when its inputs change.");}
-            else if(s.p!==top&&counts[top]/nF>=0.7){
-              var edge=(i===0||i===seg.length-1)&&AGG.test(s.f);
-              if(!edge)add("check","Formula differs from its neighbours",s.r,c,"Neighbours follow the pattern of "+A(ex.r,c)+" (="+ex.f+"). This one points somewhere else.","="+s.f);
+            if(!s.p){
+              /* Only a lone typed cell with the usual formula on both sides counts. Two or more in a row are a block of
+                 inputs, a first or last one is an opening figure, and a row typed by hand right across is meant that way. */
+              if(i===0||i===seg.length-1||typedRow(s.r,c-1)||typedRow(s.r,c+1))return;
+              if(seg[i-1].p!==top||seg[i+1].p!==top)return;
+              add(s.v===0?"check":"fix","Typed number among formulas",s.r,c,"Every neighbour in this column is calculated, but this cell holds a typed number ("+s.v+"). It will not update when its inputs change.");}
+            else if(s.p!==top&&counts[top]/nF>=0.8){
+              var edge=i===0||(i===seg.length-1&&AGG.test(s.f));   // the opening row and the total row differ on purpose
+              if(!edge&&!rowAgrees(s.r,c,s.p))add("check","Formula differs from its neighbours",s.r,c,"Neighbours follow the pattern of "+A(ex.r,c)+" (="+ex.f+"). This one is built differently.","="+s.f);
             }
           });
         }
@@ -59,15 +93,27 @@ function scanSheet(X,ws,name){
     for(r=R.s.r;r<=lastR;r++){
       cell=get(r,c);
       if(cell)out.cells++;
-      if(cell&&cell.t==="e")add("fix","Error value",r,c,"This cell shows "+(cell.w||"an error")+". Any total that includes it is wrong or broken too.",hasF(cell)?"="+cell.f:"");
+      if(cell&&cell.t==="e"){
+        /* An error copied from another cell is a symptom. Only the cell where it starts is listed. */
+        var from=false;
+        if(hasF(cell)&&cell.f.indexOf("#REF!")<0)cell.f.replace(REF,function(m,pre,ca,col,ra,row){var x=get(+row-1,colNum(col));if(x&&x!==cell&&x.t==="e")from=true;return m;});
+        if(from){passed++;if(!passedAt)passedAt=A(r,c);}
+        else add("fix","Error value",r,c,"This cell shows "+(cell.w||"an error")+". Any total that includes it is broken too.",hasF(cell)?"="+cell.f:"",(cell.w||"")+(hasF(cell)?pattern(cell.f,r,c):""));
+      }
       if(isNum(cell)){nNum++;if(!hasF(cell))vals.push({r:r,v:cell.v});}
-      if(cell&&(hasF(cell)||isNum(cell)))seg.push({r:r,f:cell.f,v:cell.v,p:hasF(cell)?pattern(cell.f,r,c):""});
+      if(cell&&(hasF(cell)||isNum(cell)))seg.push({r:r,f:cell.f,v:cell.v,p:hasF(cell)?same(pattern(cell.f,r,c)):""});
       else flush();
     }
     flush();
-    if(nNum>=3)for(r=R.s.r;r<=lastR;r++){
-      cell=get(r,c);
-      if(cell&&cell.t==="s"&&NUMTEXT.test(cell.v))add("check","Number stored as text",r,c,"\""+String(cell.v).trim()+"\" looks like a number but is stored as text. SUM and AVERAGE skip it without any warning.");
+    if(nNum>=3){
+      var texts=[];   // years are headings and 0042 is a code, so neither counts
+      for(r=R.s.r;r<=lastR;r++){
+        cell=get(r,c);
+        if(cell&&cell.t==="s"&&NUMTEXT.test(cell.v)&&!isYear(+cell.v)&&!/^\s*0\d/.test(cell.v))texts.push({r:r,v:String(cell.v).trim()});
+      }
+      if(texts.length&&texts.length<=Math.max(3,nNum*0.2))texts.forEach(function(t){
+        add("check","Number stored as text",t.r,c,"\""+t.v+"\" looks like a number but is stored as text. SUM and AVERAGE skip it without any warning.","","text");});
+      else if(texts.length)add("note","Column mixes text and numbers",texts[0].r,c,texts.length+" cells in this column hold numbers stored as text, next to "+nNum+" real numbers. That is fine for codes. If the column is ever added up, the text ones are skipped.");
     }
     if(vals.length>=8){
       var uniq={},shown=0;vals.forEach(function(v){uniq[v.v]=1;});
@@ -78,24 +124,55 @@ function scanSheet(X,ws,name){
     }
   }
 
+  /* Where every range starts and ends. If another range picks up the next cell, nothing was forgotten. */
+  var starts={},m,sumOf={};
   for(r=R.s.r;r<=lastR;r++)for(c=R.s.c;c<=R.e.c;c++){
     cell=get(r,c);
-    if(!hasF(cell))continue;
-    var m;AGG_RANGE.lastIndex=0;
+    if(!hasF(cell)||cell.f.indexOf(":")<0)continue;
+    AGG_RANGE.lastIndex=0;
+    while((m=AGG_RANGE.exec(cell.f))){starts[m[2].replace(/\$/g,"")]=1;}
+    /* Single cells named next to a range, as in SUM(B2:B9)-B10 or AVERAGE(B2:B7,B24). */
+    if(AGG.test(cell.f))cell.f.replace(/\$/g,"").replace(/[A-Z]{1,3}\d+:[A-Z]{1,3}\d+/g,"").replace(REF,function(x,pre,ca,col,ra,row){sumOf[col+row]=1;return x;});
+  }
+  /* The left-out cell is no slip if another total names it, or if it is itself the total of the range. */
+  var explained=function(a,b,rr,cc){
+    if(starts[A(rr,cc)]||sumOf[A(rr,cc)])return true;
+    var t=0,i,j,x;for(i=a.r;i<=b.r;i++)for(j=a.c;j<=b.c;j++){x=get(i,j);if(isNum(x))t+=x.v;}
+    return t!==0&&Math.abs(t-get(rr,cc).v)<=Math.abs(t)*1e-6;
+  };
+  for(r=R.s.r;r<=lastR;r++)for(c=R.s.c;c<=R.e.c;c++){
+    cell=get(r,c);
+    if(!hasF(cell)||cell.f.indexOf(":")<0)continue;
+    AGG_RANGE.lastIndex=0;
     while((m=AGG_RANGE.exec(cell.f))){
       var a=X.utils.decode_cell(m[2].replace(/\$/g,"")),b=X.utils.decode_cell(m[3].replace(/\$/g,""));
-      var data=function(rr,cc){var x=get(rr,cc);return isNum(x)&&!(rr===r&&cc===c)&&!(hasF(x)&&AGG.test(x.f));};
-      var n=0;
+      /* Same kind means typed next to typed, or the same formula carried on. A subtotal under a block is neither. */
+      var data=function(rr,cc,er,ec){
+        var x=rr<0||cc<0?null:get(rr,cc),e=get(er,ec);
+        if(!isNum(x)||(rr===r&&cc===c)||isYear(x.v)||hasF(x)!==hasF(e))return false;
+        return !hasF(x)||pattern(x.f,rr,cc)===pattern(e.f,er,ec);
+      };
+      var n=0,p=same(pattern(cell.f,r,c)),K=m[1].toUpperCase();
       if(a.c===b.c&&b.r-a.r>=2){
-        while(data(b.r+1+n,a.c))n++;
-        if(n)add("fix","Range stops early",r,c,"The range ends at "+A(b.r,a.c)+", but "+(n===1?"the next row holds":"the next "+n+" rows hold")+" numbers too. They are left out of this "+m[1].toUpperCase()+".","="+cell.f);
-        else if(a.r-1>R.s.r&&data(a.r-1,a.c))add("check","Range starts late",r,c,"The range starts at "+A(a.r,a.c)+", but the cell above it also holds a number.","="+cell.f);
+        if(c!==a.c||r<=b.r||r>b.r+GAP+3)continue;                           // only a total written under its own column
+        if(!isNum(get(b.r,b.c))||pat(r-1,c)===p||pat(r+1,c)===p)continue;   // a moving window is meant to leave rows out
+        while(n<=GAP&&data(b.r+1+n,a.c,b.r,b.c))n++;
+        if(n>GAP)continue;                                                  // a long run after the range is another block
+        if(n&&explained(a,b,b.r+1,b.c))continue;
+        if(n)add("fix","Range stops early",r,c,"The range ends at "+A(b.r,a.c)+", but "+(n===1?"the next row holds a number":"the next "+n+" rows hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
+        else if(a.r>0&&[c-1,c+1].some(function(k){var q=k<0?null:get(r,k),z;AGG_ROW.lastIndex=0;z=hasF(q)&&AGG_ROW.exec(q.f.replace(/\$/g,""));return z&&+z[1]===a.r&&+z[2]===b.r+1;})&&data(a.r-1,a.c,a.r,a.c))
+          add("check","Range starts late",r,c,"The range starts at "+A(a.r,a.c)+", but the total next to it starts one row higher.","="+cell.f,p);
       }else if(a.r===b.r&&b.c-a.c>=2){
-        while(data(a.r,b.c+1+n))n++;
-        if(n)add("fix","Range stops early",r,c,"The range ends at "+A(a.r,b.c)+", but "+(n===1?"the next column holds a number":"the next "+n+" columns hold numbers")+" too.","="+cell.f);
+        if(r!==a.r||c<=b.c||c>b.c+GAP+3)continue;
+        if(!isNum(get(b.r,b.c))||pat(r,c-1)===p||pat(r,c+1)===p)continue;
+        if([-2,-1,1,2].some(function(d){return pat(r+d,c)===p;}))continue;  // every row stops at the same column: that is the design
+        while(n<=GAP&&data(a.r,b.c+1+n,b.r,b.c))n++;
+        if(n&&n<=GAP&&!explained(a,b,b.r,b.c+1))add("fix","Range stops early",r,c,"The range ends at "+A(a.r,b.c)+", but "+(n===1?"the next column holds a number":"the next "+n+" columns hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
       }
     }
   }
+  out.findings=fold(X,out.findings);
+  if(passed)out.findings.push({sev:"note",kind:"Error passed on",addr:passedAt,formula:"",text:passed+" more cell"+(passed>1?"s show":" shows")+" an error only because "+(passed>1?"they read":"it reads")+" a broken cell. Fix the cells where the error starts and these clear up."});
 
   var hr=0,hc=0;
   (ws["!rows"]||[]).forEach(function(x,i){if(x&&x.hidden&&i<=R.e.r)hr++;});
