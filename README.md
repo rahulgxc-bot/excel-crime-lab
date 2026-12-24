@@ -65,6 +65,12 @@ It looks for:
 
 **Your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
 
+### Tried on real office files
+
+The checks were tuned on about 2,300 working spreadsheets from the public [Enron collection](https://github.com/SheetJS/enron_xls), with 3.3 million formulas between them. The first version raised far too many alarms on moving averages, subtotals and year headings. Those are now left alone.
+
+One file it caught has a total of `=SUM(L13:L21)`. The next row, L22, holds $14,000,000 of the same kind, and it is not in the total.
+
 A finding is a reason to look, not proof of a mistake. A clean scan is not proof that the numbers are right.
 
 ## Why it exists
@@ -90,6 +96,12 @@ One script plays all six cases to the end in a real browser, at desktop and phon
 ```bash
 pip install playwright && playwright install chromium
 python tests/playthrough.py
+```
+
+The scanner also has its own quick checks: small sheets with a mistake it must catch, and look-alikes it must leave alone.
+
+```bash
+node tests/scanner.test.js
 ```
 
 ## How it is built
