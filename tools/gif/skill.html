@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>README animation for the Claude skill</title>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:960px;height:600px;background:#e6e9ee;font:400 15px/1.4 "IBM Plex Sans";color:#14213a;overflow:hidden;position:relative}
+.mono{font-family:"IBM Plex Mono"}
+.disp{font-family:"Big Shoulders Display";font-weight:900;text-transform:uppercase;line-height:1}
+#ask{position:absolute;left:28px;right:28px;top:24px;height:66px;background:#14213a;color:#fff;display:flex;align-items:center;gap:16px;padding:0 22px;box-shadow:7px 7px 0 #f2c230}
+#ask b{font:600 12px "IBM Plex Mono";letter-spacing:.12em;color:#f2c230}
+#typed{font:500 20px "IBM Plex Mono"}
+#sheet{position:absolute;left:28px;top:118px;width:536px;height:452px;background:#fbfcfe;border:2px solid #14213a}
+#tab{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border-bottom:2px solid #14213a;font:600 13px "IBM Plex Mono"}
+#tab span{background:#c6e24d;padding:3px 8px;font-size:12px;letter-spacing:.06em}
+.row{position:absolute;left:0;right:0;height:38px;display:grid;grid-template-columns:44px 214px 136px 138px;align-items:center;border-bottom:1px solid #cfd5df;font-size:14.5px}
+.row>*{padding:0 9px;height:100%;display:flex;align-items:center}
+.row .n{background:#e6e9ee;font:500 12.5px "IBM Plex Mono";color:#56617a;justify-content:center;padding:0;border-right:1px solid #cfd5df}
+.row .v{font:500 14px "IBM Plex Mono";justify-content:flex-end;border-left:1px solid #cfd5df}
+.row.t{font-weight:600}.row.h{font:600 12.5px "IBM Plex Mono";color:#56617a;background:#f1f3f7}
+#beam{position:absolute;left:0;right:0;height:46px;background:linear-gradient(#f2c23000,#f2c23088);border-bottom:3px solid #f2c230}
+.box{position:absolute;border:3px solid}
+.stamp{position:absolute;font:600 13px "IBM Plex Mono";letter-spacing:.12em;padding:4px 9px;border:2px solid #14213a}
+#side{position:absolute;left:588px;top:118px;width:344px;height:452px}
+.note{position:absolute;left:0;right:0;background:#fbfcfe;border:2px solid #14213a;padding:13px 15px}
+.note h3{font-size:25px;margin-bottom:6px}.note p{font-size:15px;color:#3a4661}
+.note code{display:inline-block;margin-top:9px;background:#dff0e4;font:600 14px "IBM Plex Mono";padding:4px 8px}
+#sum{position:absolute;left:0;right:0;top:318px;height:134px;background:#14213a;color:#fff;padding:14px 18px}
+#sum small{font:500 13px "IBM Plex Mono";color:#c3cbdb;display:block}
+#sum s{font:500 17px "IBM Plex Mono";color:#c3cbdb;text-decoration-color:#ff6b5e;text-decoration-thickness:2px}
+#big{font-size:46px;color:#f2c230;margin:4px 0 3px}
+#idle{position:absolute;left:0;right:0;top:0;font:500 15px/1.75 "IBM Plex Mono";color:#56617a}
+</style>
+<div id="ask"><b>YOU</b><span id="typed"></span></div>
+<div id="sheet"><div id="tab">pipeline-estimate.xls<span>REAL FILE, ENRON 2002</span></div><div id="rows"></div><div id="beam"></div>
+<div class="box" id="b1" style="border-color:#1c8a55"></div><div class="box" id="b2" style="border-color:#c22f28"></div><div class="box" id="b3" style="border-color:#1c8a55"></div><div class="box" id="b4" style="border-color:#c22f28"></div>
+<div class="stamp" id="s1" style="background:#c22f28;color:#fff">FIX</div><div class="stamp" id="s2" style="background:#f2c230">CHECK</div></div>
+<div id="side"><div id="idle"></div>
+<div class="note" id="n1" style="top:0;box-shadow:6px 6px 0 #ff9a47"><h3 class="disp">$14,000,000 left out</h3><p>L24 stops at row 21. The Gallup compressor in row 22 is never added.</p><code>=SUM(L13:L22)</code></div>
+<div class="note" id="n2" style="top:158px;box-shadow:6px 6px 0 #5cc6ff"><h3 class="disp">$46,444,703 left out</h3><p>L44 adds the San Juan row. R44, beside it, skips it.</p><code>=R24+R35+R42</code></div>
+<div id="sum"><small>Bottom line <s>$929,340,066</s></small><div id="big" class="disp"></div><small>if both rows belong in the total</small></div></div>
+<script>
+const D=[["h","","Item","L  Est. cost","R  Interest"],["",20,"Standing Rock (9500 Hp)","25,000,000",""],["",21,"Gallup CS Mods","6,000,000",""],["",22,"Gallup CS (10,000 Hp)","14,000,000",""],["t",24,"Total San Juan","189,574,948","46,444,703"],["t",35,"Total Mainline","339,421,907","85,162,056"],["t",42,"Total Sun Devil","244,516,278","70,664,878"],["t",44,"Sub Total","773,513,132","155,826,934"],["t",45,"Sub Total w/interest","929,340,066",""]];
+const H=44,T0=40,$=i=>document.getElementById(i);
+$("rows").innerHTML=D.map((d,i)=>`<div class="row ${d[0]}" style="top:${T0+i*H}px;height:${H}px"><span class="n">${d[1]}</span><span>${d[2]}</span><span class="v">${d[3]}</span><span class="v">${d[4]}</span></div>`).join("");
+const X={L:258,R:394},W=136,ask="Check pipeline-estimate.xls before I send it";
+const cl=x=>Math.max(0,Math.min(1,x)),ez=x=>1-Math.pow(1-cl(x),3);
+function box(e,c,a,b,o){e.style.cssText+=`;left:${X[c]}px;width:${W}px;top:${T0+a*H}px;height:${(b-a+1)*H}px;opacity:${o}`;}
+function pop(e,x,y,p){const s=1+1.1*(1-ez(p));e.style.cssText+=`;left:${x}px;top:${y}px;opacity:${cl(p*3)};transform:scale(${s}) rotate(-3deg)`;}
+window.LEN=13.5;
+window.draw=t=>{
+  const n=Math.round(cl(t/1.7)*ask.length);$("typed").textContent=ask.slice(0,n)+(t<2.1&&(t*2.5|0)%2===0?"▌":"");
+  const b=(t-2.1)/1.7;$("beam").style.cssText=`top:${T0+ez(b)*0+cl(b)*(H*9-46)}px;opacity:${b>0&&b<1?1:0}`;
+  const L=["Claude is running excel-scan","2 sheets, 489 cells, 35 formulas","1 to fix, 1 to check","Opening the cells around each one"],at=[2.1,2.7,3.8,4.3];
+  $("idle").innerHTML=L.filter((_,i)=>t>at[i]).map(x=>"› "+x).join("<br>");$("idle").style.opacity=1-cl((t-5.5)/.25);
+  pop($("s1"),190,T0+4*H+8,(t-3.8)/.3);pop($("s2"),160,T0+7*H+8,(t-4.05)/.3);
+  const g=(t-4.7)/.5;box($("b1"),"L",1,1+ez(g),cl(g*4)*(1-cl((t-8)/.3)));
+  box($("b2"),"L",3,3,cl((t-5.3)/.2)*(1-cl((t-8)/.3)));
+  const q=(t-8)/.5;box($("b3"),"R",5,5+ez(q),cl(q*4)*(1-cl((t-12.9)/.3)));box($("b4"),"R",4,4,cl((t-8.6)/.2)*(1-cl((t-12.9)/.3)));
+  for(const[i,s]of[["n1",5.7],["n2",8.9]]){const p=(t-s)/.35;$(i).style.opacity=cl(p*2);$(i).style.transform=`translateX(${(1-ez(p))*40}px)`;}
+  const r=(t-10.3)/.35;$("sum").style.opacity=cl(r*2);$("big").textContent="$"+Math.round(929340066+(989784770-929340066)*ez((t-10.5)/.9)).toLocaleString("en-US");
+};
+draw(+new URLSearchParams(location.search).get("t")||0);
+</script>

@@ -6,12 +6,13 @@
 
 <p align="center">
   <b>Real spreadsheet disasters. You find the cell.</b><br>
-  Seven playable cases. Six are built on documented events, one is a real Enron spreadsheet. Plus a scanner for your own files.
+  Seven playable cases. Six are built on documented events, one is a real Enron spreadsheet. Plus a scanner for your own files, in the browser or inside Claude.
 </p>
 
 <p align="center">
   <a href="https://rahulgxc-bot.github.io/excel-crime-lab/"><b>▶ Play it in your browser</b></a>
-  &nbsp;·&nbsp; no install &nbsp;·&nbsp; no sign-up &nbsp;·&nbsp; nothing uploaded
+  &nbsp;·&nbsp; no install &nbsp;·&nbsp; no sign-up &nbsp;·&nbsp; nothing uploaded<br>
+  <a href="#let-claude-check-your-sheet"><b>🔎 Let Claude check your sheet</b></a> &nbsp;·&nbsp; one-line install
 </p>
 
 <p align="center">
@@ -65,14 +66,38 @@ It looks for:
 8. Hidden rows, columns and sheets
 9. The same number twice in a row where values rarely repeat
 
-**Your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
+**With the web page, your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
 
-### Tried on 20,872 real office files
+## Let Claude check your sheet
+
+The same scanner is also a Claude skill. Claude runs it, opens the cells around each finding, throws out the false alarms and tells you what the mistake does to your total.
+
+```bash
+claude plugin install excel-crime-lab --marketplace rahulgxc-bot/excel-crime-lab
+```
+
+Then ask in plain words: *"Check budget.xlsx for mistakes before I send it."*
+
+<p align="center"><img src="docs/skill.gif" alt="Claude checks a real Enron cost estimate. Two totals leave out $14,000,000 and $46,444,703, and the bottom line moves from $929,340,066 to $989,784,770." width="100%"></p>
+
+<p align="center"><sub>An illustration of one check. The file, the findings and every number are real: it is the Enron estimate from Case 07.</sub></p>
+
+| Where you use Claude | How to add it |
+|---|---|
+| **Claude Code** | The line above. Needs a current Claude Code (2.1.275 or later) and Node.js 18 or later. |
+| **Claude app or claude.ai** | Download [excel-scan.zip](https://github.com/rahulgxc-bot/excel-crime-lab/raw/main/excel-scan.zip) and [upload it as a skill](https://support.claude.com/en/articles/12512180-using-skills-in-claude). Code execution must be on. |
+| **Other agents that read skills** | `npx skills add rahulgxc-bot/excel-crime-lab` |
+
+The skill only reads your file. It changes nothing unless you ask, and then it works on a copy.
+
+**What Claude sees.** The scanner itself makes no network requests. But Claude reads what it prints, including cells from your sheet, so those cells become part of your conversation with Claude. For a file that must not leave your computer, use the [web page](https://rahulgxc-bot.github.io/excel-crime-lab/#scanner) instead.
+
+## Tried on 20,872 real office files
 
 When Enron was investigated, its email became public, and thousands of working spreadsheets came with it. The scanner has been run on every .xls file in the [SheetJS copy of that collection](https://github.com/SheetJS/enron_xls):
 
-- 20,719 of the 20,872 files opened. Most of the others are password-protected.
-- 12,435 of them contain formulas, 29.6 million in all.
+- 20,721 of the 20,872 files opened. Most of the others are password-protected.
+- 12,436 of them contain formulas, 29.6 million in all.
 - 2,432 of those, 20%, show at least one error value such as `#REF!` or `#DIV/0!`. A [2015 study](https://repository.tudelft.nl/islandora/object/uuid%3A085374fa-06a3-48c9-a022-aa02c32507e8) of the same emails found 24%.
 
 The files also taught the scanner what to ignore. Its first version raised far too many alarms on moving averages, subtotals and year headings. The collection holds many versions of the same workbook, so these counts are not a count of separate mistakes.
@@ -114,6 +139,12 @@ The scanner also has its own quick checks: small sheets with a mistake it must c
 node tests/scanner.test.js
 ```
 
+The Claude skill is tested on good, odd and broken files. The same run checks that its copy of the scanner is the one the web page uses.
+
+```bash
+node tests/skill.test.js
+```
+
 ## How it is built
 
 Plain HTML, CSS and JavaScript. No framework and no bundler.
@@ -123,10 +154,14 @@ index.html        page frame, styles, Case 01 and Case 02 markup
 js/app.js         router, shared helpers, saved best scores
 js/engine.js      case engine: frame, scoring, hints, verdict, case-closed file
 js/case01.js …    one file per case
-js/scanner.js     the scanner
+js/scan-core.js   the scanner's checks, shared by the page and the Claude skill
+js/scanner.js     the scanner page
+plugin/           the Claude skill
+excel-scan.zip    the same skill, packed for upload
+tools/            build-skill.sh refreshes the skill after a change to the scanner
 vendor/           SheetJS, used only by the scanner
 fonts/            Big Shoulders Display, IBM Plex Sans, IBM Plex Mono
-tests/            the browser playthrough
+tests/            the browser playthrough and the scanner and skill checks
 ```
 
 ### Add a case

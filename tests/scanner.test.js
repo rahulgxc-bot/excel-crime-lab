@@ -1,13 +1,7 @@
 /* Small invented sheets: what the scanner must flag, and what it must leave alone.
    Run: node tests/scanner.test.js */
 "use strict";
-var fs = require("fs"), path = require("path"), vm = require("vm");
-var X = require("../vendor/xlsx.full.min.js");
-var el = function () { return { addEventListener: function () {}, classList: { add: function () {}, remove: function () {} }, dataset: {}, style: {} }; };
-var ctx = { window: { XLSX: X }, document: { getElementById: el }, console: console };
-ctx.XL = ctx.window.XL = { reg: function () {}, fmt: String };
-vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/scanner.js"), "utf8"), ctx);
+var X = require("../vendor/xlsx.full.min.js"), core = require("../js/scan-core.js");
 
 /* cells: {A1: 5, A2: "=A1*2", A3: "text"}. A formula gets a stand-in value; "=...|12" sets it. */
 function scan(cells) {
@@ -20,7 +14,7 @@ function scan(cells) {
     else ws[a] = { t: "s", v: v };
   });
   ws["!ref"] = X.utils.encode_range(r);
-  return ctx.XL.scan.scanWorkbook(X, { SheetNames: ["S"], Sheets: { S: ws } })[0].findings;
+  return core.scanWorkbook(X, { SheetNames: ["S"], Sheets: { S: ws } })[0].findings;
 }
 var bad = 0, n = 0;
 function check(name, cells, want) {

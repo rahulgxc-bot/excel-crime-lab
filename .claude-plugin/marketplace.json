@@ -1,0 +1,12 @@
+{
+  "name": "excel-crime-lab",
+  "description": "Find the hidden mistakes in a spreadsheet, from the makers of the Excel Crime Lab game",
+  "owner": { "name": "rahulgxc-bot", "url": "https://github.com/rahulgxc-bot" },
+  "plugins": [
+    {
+      "name": "excel-crime-lab",
+      "source": "./plugin",
+      "description": "Scans an Excel, OpenDocument or CSV file for typed-over formulas, totals that stop early, hidden rows, text numbers and errors, then checks each finding before reporting it."
+    }
+  ]
+}
