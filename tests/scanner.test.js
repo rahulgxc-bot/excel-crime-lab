@@ -53,5 +53,12 @@ check("error listed once, where it starts", { A1: "=#REF!+1|ERR", A2: "=A1*2|ERR
 check("one text number in a number column", join(six, { B4: "131" }), ["B4 Number stored as text"]);
 check("year headings and codes with leading zeros", join(six, { B1: "2001", B8: "0042" }), []);
 
+var two = { C2: 100, C5: 200, C8: 300, E2: 11, E5: 22, E8: 33 };
+check("one of two totals forgets a part", join(two, { C10: "=C2+C5+C8", E10: "=E5+E8" }), ["E10 Total skips a part"]);
+check("both totals add the same parts", join(two, { C10: "=C2+C5+C8", E10: "=E2+E5+E8" }), []);
+check("the skipped part is empty", join(two, { E2: 0, C10: "=C2+C5+C8", E10: "=E5+E8" }), []);
+
+check("the skipped part is already inside another part", join(two, { E5: "=E2+11|22", C10: "=C2+C5+C8", E10: "=E5+E8" }), []);
+
 console.log(bad ? bad + " of " + n + " failed" : "all " + n + " scanner checks passed");
 process.exit(bad ? 1 : 0);

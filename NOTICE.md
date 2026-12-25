@@ -10,3 +10,5 @@ These files are included so that the page works offline. Each keeps its own lice
 | `vendor/xlsx.full.min.js` | SheetJS Community Edition 0.18.5 | Apache License 2.0 |
 
 The SIL Open Font License is at https://openfontlicense.org and the Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0.
+
+The figures, formulas and labels in Case 07 come from a workbook in the [SheetJS copy of the Enron spreadsheet collection](https://github.com/SheetJS/enron_xls), which is released under CC0 1.0. No names of people are used.

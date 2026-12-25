@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Real spreadsheet disasters. You find the cell.</b><br>
-  Six playable cases, each built on a documented event, and a scanner for your own files.
+  Seven playable cases. Six are built on documented events, one is a real Enron spreadsheet. Plus a scanner for your own files.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ Excel Crime Lab turns them into short detective puzzles. You get the evidence, a
 
 ## The case files
 
-<p align="center"><img src="docs/cases.png" alt="The six case files" width="100%"></p>
+<p align="center"><img src="docs/cases.png" alt="The seven case files" width="100%"></p>
 
 | | Case | The real event | What you do |
 |---|---|---|---|
@@ -38,6 +38,7 @@ Excel Crime Lab turns them into short detective puzzles. You get the evidence, a
 | 04 | **Five countries missing** | Reinhart and Rogoff, 2010. An average left out 5 of 20 countries. | Trace three averages and stretch the short one to the last row. |
 | 05 | **Divide by the sum** | JPMorgan, 2012. A risk model divided by a sum where an average was meant. | Work one row by hand, then tap the broken part of the formula. |
 | 06 | **One minus sign** | Fidelity Magellan, 1994. A loss was copied into a sheet as a gain. | Compare a ledger with its typed copy, sign by sign. |
+| 07 | **The $60 million gap** | Enron, 2002. A pipeline cost estimate with two totals that leave something out. | Search the real sheet, not a reconstruction, and trace what each total adds. |
 
 Every case links to its sources on the page where you solve it.
 
@@ -57,19 +58,28 @@ It looks for:
 1. A typed number sitting in a column of formulas
 2. A formula that does not match its neighbours
 3. A SUM or AVERAGE whose range stops before the data does
-4. Numbers stored as text, which totals skip
-5. Error values such as `#REF!` and `#DIV/0!`
-6. A sheet that ends exactly on the row limit
-7. Hidden rows, columns and sheets
-8. The same number twice in a row where values rarely repeat
+4. A total that skips a part the total beside it includes
+5. Numbers stored as text, which totals skip
+6. Error values such as `#REF!` and `#DIV/0!`
+7. A sheet that ends exactly on the row limit
+8. Hidden rows, columns and sheets
+9. The same number twice in a row where values rarely repeat
 
 **Your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
 
-### Tried on real office files
+### Tried on 20,872 real office files
 
-The checks were tuned on about 2,300 working spreadsheets from the public [Enron collection](https://github.com/SheetJS/enron_xls), with 3.3 million formulas between them. The first version raised far too many alarms on moving averages, subtotals and year headings. Those are now left alone.
+When Enron was investigated, its email became public, and thousands of working spreadsheets came with it. The scanner has been run on every .xls file in the [SheetJS copy of that collection](https://github.com/SheetJS/enron_xls):
 
-One file it caught has a total of `=SUM(L13:L21)`. The next row, L22, holds $14,000,000 of the same kind, and it is not in the total.
+- 20,719 of the 20,872 files opened. Most of the others are password-protected.
+- 12,435 of them contain formulas, 29.6 million in all.
+- 2,432 of those, 20%, show at least one error value such as `#REF!` or `#DIV/0!`. A [2015 study](https://repository.tudelft.nl/islandora/object/uuid%3A085374fa-06a3-48c9-a022-aa02c32507e8) of the same emails found 24%.
+
+The files also taught the scanner what to ignore. Its first version raised far too many alarms on moving averages, subtotals and year headings. The collection holds many versions of the same workbook, so these counts are not a count of separate mistakes.
+
+One file became Case 07. The scanner flagged a total, `=SUM(L13:L21)`, that stops one row above a $14,000,000 item. Reading the sheet by hand turned up a second total that skips $46,444,703. The scanner now checks for that kind too.
+
+<p align="center"><img src="docs/exhibit07.png" alt="Case 07: the total stops at row 21 and the item in row 22 is left out" width="70%"></p>
 
 A finding is a reason to look, not proof of a mistake. A clean scan is not proof that the numbers are right.
 
@@ -91,7 +101,7 @@ Opening `index.html` directly from the folder works too. Fonts and the spreadshe
 
 ## Tests
 
-One script plays all six cases to the end in a real browser, at desktop and phone width, and runs the scanner on a workbook with planted mistakes.
+One script plays all seven cases to the end in a real browser, at desktop and phone width, and runs the scanner on a workbook with planted mistakes.
 
 ```bash
 pip install playwright && playwright install chromium
