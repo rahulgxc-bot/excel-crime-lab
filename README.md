@@ -61,10 +61,11 @@ It looks for:
 3. A SUM or AVERAGE whose range stops before the data does
 4. A total that skips a part the total beside it includes
 5. Numbers stored as text, which totals skip
-6. Error values such as `#REF!` and `#DIV/0!`
-7. A sheet that ends exactly on the row limit
-8. Hidden rows, columns and sheets
-9. The same number twice in a row where values rarely repeat
+6. A saved result that its own cells no longer add up to
+7. Error values such as `#REF!` and `#DIV/0!`
+8. A sheet that ends exactly on the row limit
+9. Hidden rows, columns and sheets
+10. The same number twice in a row where values rarely repeat
 
 **With the web page, your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
 

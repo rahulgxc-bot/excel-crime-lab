@@ -10,6 +10,7 @@ var REF=/(^|[^A-Za-z0-9_.$'])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(!])/g
 var NUMTEXT=/^\s*[-+]?(\d{1,3}(,\d{2,3})+|\d+)(\.\d+)?\s*%?\s*$/;
 
 function fmt(n){return Number(n).toLocaleString("en-US");}
+function plain(n){return Number(n).toLocaleString("en-US",{maximumSignificantDigits:12,maximumFractionDigits:20});}
 function colNum(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+s.charCodeAt(i)-64;return n-1;}
 /* A formula rewritten as offsets from its own cell, so =B2*C2 in row 2 and =B3*C3 in row 3 read the same. */
 function pattern(f,r,c){
@@ -42,6 +43,55 @@ function fold(X,list){
   });
   out.forEach(function(f){if(f.more)f.text+=" The same thing repeats in "+f.more+" more cell"+(f.more>1?"s":"")+", up to "+X.utils.encode_cell({r:f.r2,c:f.c2})+".";});
   return out;
+}
+
+/* Works out a plain formula (SUM, + - * / and brackets, cells of the same sheet) from the values saved in the file.
+   Returns null for anything else: a wrong guess would be worse than no answer. `size` is the largest number that
+   took part, so that rounding noise can be told from a real difference. */
+function recalc(f,cellAt,budget,last,own){
+  var T=String(f).replace(/[\s$]/g,"").toUpperCase(),i=0,size=0;
+  if(T.length>400||/[^A-Z0-9().,:+\-*\/]/.test(T))return null;
+  var bad=function(){throw null;};
+  var see=function(v){if(!isFinite(v))bad();size=Math.max(size,Math.abs(v));return v;};
+  var take=function(re){re.lastIndex=i;var m=re.exec(T);if(m)i+=m[0].length;return m;};
+  var REFS=/([A-Z]{1,3})(\d{1,7})(?::([A-Z]{1,3})(\d{1,7}))?(?![A-Z0-9(])/y,NUM=/\d+(?:\.\d+)?|\.\d+/y;
+  /* In a range SUM skips text. Outside one, text would be an error or a conversion, so give up. */
+  var value=function(r,c,inRange){
+    if(budget.left--<0||(r===own.r&&c===own.c))bad();   // a formula that reads itself has no fixed answer
+    var x=cellAt(r,c);
+    if(!x||(x.v===undefined&&!x.f&&x.t!=="e"))return 0;
+    if(x.t==="n"&&x.v!==undefined)return see(x.v);
+    if(inRange&&x.t==="s")return 0;
+    return bad();
+  };
+  var ref=function(m,inSum){
+    /* Old .xls files stop at column IV, so a name such as SCH812 there is a label, not a cell. */
+    if([m[1],m[3]].some(function(k){return k&&colNum(k)>255&&colNum(k)>last.c;}))bad();
+    if(+m[2]-1>last.r)bad();   // starts below the data: very old files read back with shifted rows look like this
+    if(!m[3])return value(+m[2]-1,colNum(m[1]),inSum);
+    if(!inSum)bad();
+    var t=0;for(var r=+m[2]-1;r<=+m[4]-1;r++)for(var c=colNum(m[1]);c<=colNum(m[3]);c++)t+=value(r,c,true);
+    return see(t);
+  };
+  var atom=function(){
+    if(take(/-/y))return -atom();
+    if(take(/\+/y))return atom();
+    if(take(/SUM\(/y)){
+      var t=0;
+      do{var m=take(REFS);
+        if(m&&/[,)]/.test(T[i]))t+=ref(m,true);
+        else{if(m)i-=m[0].length;t+=sum();}
+      }while(take(/,/y));
+      if(!take(/\)/y))bad();
+      return see(t);
+    }
+    if(take(/\(/y)){var v=sum();if(!take(/\)/y))bad();return v;}
+    var q=take(REFS);if(q)return ref(q,false);
+    q=take(NUM);return q?see(+q[0]):bad();
+  };
+  var product=function(){var v=atom(),o;while((o=take(/[*\/]/y)))v=see(o[0]==="*"?v*atom():v/atom());return v;};
+  var sum=function(){var v=product(),o;while((o=take(/[+\-]/y)))v=see(o[0]==="+"?v+product():v-product());return v;};
+  try{var v=sum();return i===T.length?{v:v,size:size}:null;}catch(e){if(e!==null)throw e;return null;}
 }
 
 function scanSheet(X,ws,name){
@@ -217,6 +267,16 @@ function scanSheet(X,ws,name){
       add("check","Total skips a part",r,t.c,"The total beside it, "+A(r,near.c)+", includes row"+(near.miss.length>1?"s":"")+" "+near.miss.map(function(k){return +k+1;}).join(", ")+". This one leaves out "+list+".","="+get(r,t.c).f,near.miss.join()+"|"+t.n);
     });
   }
+
+  /* A saved result that its own cells no longer give: the file was changed without being recalculated. */
+  var budget={left:3e6};
+  for(r=R.s.r;r<=lastR;r++)for(c=R.s.c;c<=R.e.c;c++){
+    cell=get(r,c);
+    if(!hasF(cell)||!isNum(cell)||cell.v===undefined||cell.F)continue;
+    var now=recalc(cell.f,get,budget,R.e,{r:r,c:c});
+    if(now&&Math.abs(now.v-cell.v)>Math.max(now.size,Math.abs(cell.v),1)*1e-9)
+      add("fix","Saved result is out of date",r,c,"The file shows "+plain(cell.v)+", but the cells in the formula give "+plain(now.v)+". It looks like the file was saved without being recalculated. Recalculate everything (Ctrl+Alt+F9 in Excel on Windows) and see which numbers move.","="+cell.f,pattern(cell.f,r,c));
+  }
   out.findings=fold(X,out.findings);
   if(passed)out.findings.push({sev:"note",kind:"Error passed on",addr:passedAt,formula:"",text:passed+" more cell"+(passed>1?"s show":" shows")+" an error only because "+(passed>1?"they read":"it reads")+" a broken cell. Fix the cells where the error starts and these clear up."});
 
@@ -241,16 +301,17 @@ function sample(X){
   var regions=["North","South","East","West","Central","Coastal","Highlands","Metro","Border","Islands"];
   var units=[1320,980,1510,760,1105,1240,645,2210,530,415],price=[42,42,45,40,42,44,39,48,38,36],lastq=[51200,39800,66100,0,45900,52300,24100,99800,19600,14100];
   var rows=[[{t:"s",v:"Region"},{t:"s",v:"Units"},{t:"s",v:"Price"},{t:"s",v:"Revenue"},{t:"s",v:"Share"},{t:"s",v:"Growth"},{t:"s",v:"Last quarter"}]];
-  var rev=units.map(function(u,i){return u*price[i];}),tot=rev.reduce(function(a,b){return a+b;},0);
+  /* Revenue as the sheet shows it, planted mistakes included, so every saved result agrees with its cells. */
+  var rev=units.map(function(u,i){return i===4?47000:u*price[i===7?i-1:i];}),tot=rev.reduce(function(a,b){return a+b;},0);
   regions.forEach(function(name,i){
     var n=i+2,D={t:"n",v:rev[i],f:"B"+n+"*C"+n};
-    if(n===6)D={t:"n",v:47000};                               // typed over a formula
-    if(n===9)D={t:"n",v:units[i]*price[i-1],f:"B9*C8"};      // points at the wrong row
+    if(n===6)D={t:"n",v:rev[i]};                              // typed over a formula
+    if(n===9)D={t:"n",v:rev[i],f:"B9*C8"};                   // points at the wrong row
     var B=n===7?{t:"s",v:"1,240"}:{t:"n",v:units[i]};         // number stored as text
     var F=lastq[i]?{t:"n",v:(rev[i]-lastq[i])/lastq[i],f:"(D"+n+"-G"+n+")/G"+n,z:"0.0%"}:{t:"e",v:7,w:"#DIV/0!",f:"(D"+n+"-G"+n+")/G"+n};
     rows.push([{t:"s",v:name},B,{t:"n",v:price[i]},D,{t:"n",v:rev[i]/tot,f:"D"+n+"/$D$12",z:"0.0%"},F,{t:"n",v:lastq[i]}]);
   });
-  rows.push([{t:"s",v:"Total"},{t:"n",v:units.slice(0,9).reduce(function(a,b){return a+b;},0),f:"SUM(B2:B10)"},null,{t:"n",v:tot,f:"SUM(D2:D11)"}]);
+  rows.push([{t:"s",v:"Total"},{t:"n",v:units.slice(0,9).reduce(function(a,b){return a+b;},0)-units[5],f:"SUM(B2:B10)"},null,{t:"n",v:tot,f:"SUM(D2:D11)"}]);
   var ws=X.utils.aoa_to_sheet(rows);
   ws["!rows"]=[];ws["!rows"][3]={hidden:true};
   var wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"Sales Q3");

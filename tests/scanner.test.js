@@ -16,9 +16,10 @@ function scan(cells) {
   ws["!ref"] = X.utils.encode_range(r);
   return core.scanWorkbook(X, { SheetNames: ["S"], Sheets: { S: ws } })[0].findings;
 }
-var bad = 0, n = 0;
+var bad = 0, n = 0, STALE = "Saved result is out of date";
 function check(name, cells, want) {
-  var got = scan(cells).map(function (f) { return f.addr + " " + f.kind; }).sort().join("; ");
+  /* A stand-in value is wrong on purpose, so "out of date" only counts for formulas that were given a value. */
+  var got = scan(cells).filter(function (f) { return f.kind !== STALE || String(cells[f.addr]).indexOf("|") > 0; }).map(function (f) { return f.addr + " " + f.kind; }).sort().join("; ");
   want = want.slice().sort().join("; "); n++;
   if (got !== want) { bad++; console.log("FAIL " + name + "\n  got    " + got + "\n  wanted " + want); } else console.log("ok   " + name);
 }
@@ -53,6 +54,21 @@ check("both totals add the same parts", join(two, { C10: "=C2+C5+C8", E10: "=E2+
 check("the skipped part is empty", join(two, { E2: 0, C10: "=C2+C5+C8", E10: "=E5+E8" }), []);
 
 check("the skipped part is already inside another part", join(two, { E5: "=E2+11|22", C10: "=C2+C5+C8", E10: "=E5+E8" }), []);
+
+function stale(name, cells, addrs) { check(name, cells, addrs.map(function (a) { return a + " " + STALE; })); }
+stale("saved total no longer matches its cells", join(six, { B9: "=SUM(B2:B7)|800" }), ["B9"]);
+stale("saved total is right", join(six, { B9: "=SUM(B2:B7)|829" }), []);
+check("text inside a SUM range is skipped, as Excel does", join(six, { B4: "1,240", B9: "=SUM(B2:B7)|698" }), ["B4 Number stored as text"]);
+stale("product, brackets and signs", { A1: 12, B1: 3, C1: 4, D1: "=-A1*(B1+C1)/2+$A$1|-30", E1: "=(A1-B1)*C1|35" }, ["E1"]);
+stale("rounding noise is not a difference", { A1: 0.1, B1: 0.2, C1: "=A1+B1|0.3", D1: 1e9, E1: "=D1-D1+A1|0.10000000002" }, []);
+stale("empty cells count as zero", { A1: 5, C1: "=A1+B1|5", D1: "=A1+B1|6" }, ["D1"]);
+stale("text in plain arithmetic is left alone", { A1: "7", B1: 5, C1: "=A1+B1|99" }, []);
+stale("other functions, sheets, powers and percents are left alone", { A1: 5, B1: 6, C1: "=ROUND(A1/B1,2)|9", D1: "=Other!A1+B1|9", E1: "=A1^2|9", F1: "=A1*10%|9", G1: "=IF(A1>1,1,2)|9" }, []);
+check("an input that is an error is left alone", { A1: "=X|ERR", B1: 5, C1: "=B1+A1|9" }, ["A1 Error value"]);
+stale("a total that reads itself is left alone", { A1: 5, B1: 6, C1: "=SUM(A1:C1)|11" }, []);
+stale("a name that looks like a far-off cell is left alone", { A1: 5, B1: "=SCH812|37", C1: "=NX1*2|12" }, []);
+stale("a range that starts below the data is left alone", join(six, { B9: "=SUM(B16390:B16395)|829" }), []);
+stale("division by zero is left alone", { A1: 5, B1: 0, C1: "=A1/B1|9" }, []);
 
 console.log(bad ? bad + " of " + n + " failed" : "all " + n + " scanner checks passed");
 process.exit(bad ? 1 : 0);
