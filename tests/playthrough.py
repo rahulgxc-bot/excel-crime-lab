@@ -98,6 +98,16 @@ async def run(width, height):
         check(tag + "case 06 perfect run", await solved(pg, "c6-"), "100")
         check(tag + "case 06 repaired total", await pg.inner_text("#c6-tbody tr:last-child td:last-child"), "0")
 
+        # Case 07: two totals in the real sheet, in either order, then the cause
+        await open_case("07")
+        check(tag + "case 07 broken total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "929,340,066")
+        for cell in ("R44", "L24"):
+            await pg.click(f"#c7-tbody button[data-k='{cell}']")
+            await pg.click("#c7-flagBtn")
+        await pg.click("#c7-choices button[data-id='cover']")
+        check(tag + "case 07 perfect run", await solved(pg, "c7-"), "100")
+        check(tag + "case 07 repaired total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "989,784,770")
+
         # Scanner: the sample holds six planted findings
         await pg.click("#nav a[data-v='scanner']")
         await pg.click("#s-sampleBtn")

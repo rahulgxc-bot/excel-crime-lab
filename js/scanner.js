@@ -159,7 +159,7 @@ function scanSheet(X,ws,name){
         while(n<=GAP&&data(b.r+1+n,a.c,b.r,b.c))n++;
         if(n>GAP)continue;                                                  // a long run after the range is another block
         if(n&&explained(a,b,b.r+1,b.c))continue;
-        if(n)add("fix","Range stops early",r,c,"The range ends at "+A(b.r,a.c)+", but "+(n===1?"the next row holds a number":"the next "+n+" rows hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
+        if(n)add(K==="SUM"?"fix":"check","Range stops early",r,c,"The range ends at "+A(b.r,a.c)+", but "+(n===1?"the next row holds a number":"the next "+n+" rows hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
         else if(a.r>0&&[c-1,c+1].some(function(k){var q=k<0?null:get(r,k),z;AGG_ROW.lastIndex=0;z=hasF(q)&&AGG_ROW.exec(q.f.replace(/\$/g,""));return z&&+z[1]===a.r&&+z[2]===b.r+1;})&&data(a.r-1,a.c,a.r,a.c))
           add("check","Range starts late",r,c,"The range starts at "+A(a.r,a.c)+", but the total next to it starts one row higher.","="+cell.f,p);
       }else if(a.r===b.r&&b.c-a.c>=2){
@@ -167,9 +167,55 @@ function scanSheet(X,ws,name){
         if(!isNum(get(b.r,b.c))||pat(r,c-1)===p||pat(r,c+1)===p)continue;
         if([-2,-1,1,2].some(function(d){return pat(r+d,c)===p;}))continue;  // every row stops at the same column: that is the design
         while(n<=GAP&&data(a.r,b.c+1+n,b.r,b.c))n++;
-        if(n&&n<=GAP&&!explained(a,b,b.r,b.c+1))add("fix","Range stops early",r,c,"The range ends at "+A(a.r,b.c)+", but "+(n===1?"the next column holds a number":"the next "+n+" columns hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
+        if(n&&n<=GAP&&!explained(a,b,b.r,b.c+1))add(K==="SUM"?"fix":"check","Range stops early",r,c,"The range ends at "+A(a.r,b.c)+", but "+(n===1?"the next column holds a number":"the next "+n+" columns hold numbers")+" of the same kind. "+(n===1?"It is":"They are")+" left out of this "+K+".","="+cell.f,p);
       }
     }
+  }
+
+  /* Two totals in one row usually add the same rows. If one of them skips a part that the other includes, say so. */
+  var partRows=function(rr,cc){
+    var f=get(rr,cc).f.replace(/[$\s]/g,"").replace(/^\+/,"").toUpperCase(),set={},n=0,ok=true;
+    if(f.length>400||!/^[A-Z]{1,3}\d+(\+[A-Z]{1,3}\d+)+$/.test(f))return null;   // only totals written as A+B+C
+    f.split("+").forEach(function(t){
+      var q=/^([A-Z]+)(\d+)$/.exec(t),x=+q[2]-1;
+      if(colNum(q[1])!==cc)ok=false;else if(!set[x]){set[x]=1;n++;}
+    });
+    return ok&&n>1?{set:set,n:n}:null;
+  };
+  /* True when cell a already feeds cell b, directly or through other cells of the sheet. */
+  var feeds=function(a,b){
+    var seen={},q=[b],steps=0;
+    while(q.length&&steps++<400){
+      var k=q.pop(),x=ws[k];if(!hasF(x))continue;
+      var f=x.f.replace(/\$/g,"").replace(/([A-Z]{1,3}\d+):([A-Z]{1,3}\d+)/g,function(m,u,v){
+        var g=X.utils.decode_range(m),e=X.utils.decode_cell(a);
+        if(e.r>=g.s.r&&e.r<=g.e.r&&e.c>=g.s.c&&e.c<=g.e.c)seen[a]=1;
+        for(var i=g.s.r;i<=Math.min(g.e.r,g.s.r+80);i++)if(g.s.c===g.e.c&&hasF(get(i,g.s.c)))q.push(A(i,g.s.c));
+        return "";});
+      f.replace(REF,function(m,pre,ca,col,ra,row){var z=col+row;if(!seen[z]){seen[z]=1;q.push(z);}return m;});
+      if(seen[a])return true;
+    }
+    return false;
+  };
+  for(r=R.s.r;r<=lastR;r++){
+    var tot=[];
+    for(c=R.s.c;c<=R.e.c;c++){cell=get(r,c);if(hasF(cell)&&isNum(cell)){var pr=partRows(r,c);if(pr)tot.push({c:c,set:pr.set,n:pr.n});}}
+    if(tot.length<2)continue;
+    tot.forEach(function(t){
+      if(out.findings.some(function(f){return f.r===r&&f.c===t.c;}))return;
+      var near=null;
+      tot.forEach(function(u){
+        if(u===t||u.n<=t.n)return;
+        for(var k in t.set)if(!u.set[k])return;
+        var miss=Object.keys(u.set).filter(function(k){var x=get(+k,t.c),y=get(+k,u.c);return !t.set[k]&&isNum(x)&&x.v!==0&&!isYear(x.v)&&!/[-\/][A-Z\d]/i.test(x.w||"")&&isNum(y);});
+        if(miss.length&&miss.length<=GAP&&(!near||Math.abs(u.c-t.c)<Math.abs(near.c-t.c)))near={c:u.c,miss:miss};
+      });
+      if(!near)return;
+      var known=Object.keys(t.set).map(function(k){return A(+k,t.c);});
+      if(near.miss.some(function(k){var a=A(+k,t.c);return +k>=r||known.some(function(b){return feeds(a,b)||feeds(b,a);});}))return;
+      var list=near.miss.map(function(k){return A(+k,t.c)+" ("+String(get(+k,t.c).w||get(+k,t.c).v).trim()+")";}).join(", ");
+      add("check","Total skips a part",r,t.c,"The total beside it, "+A(r,near.c)+", includes row"+(near.miss.length>1?"s":"")+" "+near.miss.map(function(k){return +k+1;}).join(", ")+". This one leaves out "+list+".","="+get(r,t.c).f,near.miss.join()+"|"+t.n);
+    });
   }
   out.findings=fold(X,out.findings);
   if(passed)out.findings.push({sev:"note",kind:"Error passed on",addr:passedAt,formula:"",text:passed+" more cell"+(passed>1?"s show":" shows")+" an error only because "+(passed>1?"they read":"it reads")+" a broken cell. Fix the cells where the error starts and these clear up."});

@@ -7,7 +7,8 @@ var CASES=[
  {n:"03",c:"#46d39a",t:"Rows nobody could see",b:"Barclays and Lehman, 2008. Hidden is not the same as deleted."},
  {n:"04",c:"#5cc8ff",t:"Five countries missing",b:"Reinhart and Rogoff, 2010. An average that stopped five rows early."},
  {n:"05",c:"#ff7eb6",t:"Divide by the sum",b:"JPMorgan, 2012. A risk model that divided by the wrong thing."},
- {n:"06",c:"#b9a2ff",t:"One minus sign",b:"Fidelity Magellan, 1994. A loss that was entered as a gain."}
+ {n:"06",c:"#b9a2ff",t:"One minus sign",b:"Fidelity Magellan, 1994. A loss that was entered as a gain."},
+ {n:"07",c:"#c6e24d",t:"The $60 million gap",b:"Enron, 2002. Not a reconstruction. This is the real sheet, and this lab's own scanner found the first mistake in it."}
 ];
 var views=function(){return [].map.call(document.querySelectorAll(".view"),function(v){return v.id.slice(2);});};
 var XL=window.XL={
