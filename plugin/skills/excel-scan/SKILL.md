@@ -1,6 +1,6 @@
 ---
 name: excel-scan
-description: Find hidden mistakes in a spreadsheet (.xlsx, .xlsm, .xls, .ods, .csv). Runs a scanner that catches typed numbers over formulas, SUM ranges that stop early, totals that skip a part, formulas that differ from their neighbours, numbers stored as text, error cells, full sheets and hidden rows or sheets, then checks each finding in the sheet before reporting it. Use when someone asks to check, audit, review or double-check an Excel file, asks why a total looks wrong, or is about to send a workbook to a client, boss or bank. Not for building or formatting spreadsheets.
+description: Find hidden mistakes in a spreadsheet (.xlsx, .xlsm, .xls, .ods, .csv). Runs a scanner that catches typed numbers over formulas, SUM ranges that stop early, totals that skip a part, formulas that differ from their neighbours, saved totals that no longer match their cells, numbers stored as text, error cells, full sheets and hidden rows or sheets, then checks each finding in the sheet before reporting it. Use when someone asks to check, audit, review or double-check an Excel file, asks why a total looks wrong, or is about to send a workbook to a client, boss or bank. Not for building or formatting spreadsheets.
 license: MIT
 compatibility: Needs Node.js 18 or newer. No packages to install and no network access.
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/scan.js" *)
@@ -37,6 +37,7 @@ Include the headings, the neighbours and the total. Then decide:
 | Total skips a part | the total beside it includes that row | the row does not apply to this column |
 | Formula differs from its neighbours | it points to the wrong row or misses a term | a one-off case that the label explains |
 | Number stored as text | the column is added up | it is a code, phone number or ID |
+| Saved result is out of date | the file was made by a program, or Excel is on manual calculation | almost never: recalculate and see what moves |
 | Error value | a total or chart uses it | a blank input that is still to come |
 | Same number twice in a row | the column should hold separate readings | two items really have the same value |
 
