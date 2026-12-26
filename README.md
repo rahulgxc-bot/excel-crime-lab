@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Real spreadsheet disasters. You find the cell.</b><br>
-  Seven playable cases. Six are built on documented events, one is a real Enron spreadsheet. Plus a scanner for your own files, in the browser or inside Claude.
+  Seven playable cases. Six are built on documented events, one is a real Enron spreadsheet. Plus a scanner that turns a mistake in your own file into the next case.
 </p>
 
 <p align="center">
@@ -68,6 +68,24 @@ It looks for:
 10. The same number twice in a row where values rarely repeat
 
 **With the web page, your file never leaves your computer.** There is no server. The page has no analytics and makes no network requests after it loads.
+
+## Your own case
+
+After a scan, press **Open as a case** beside a finding. A small window of your own sheet becomes a detective case: find the cell, work out the clue, name the cause.
+
+<p align="center"><img src="docs/own-case.gif" alt="A total that stops one row early, played as a case: open the finding, flag B12, spot row 11, name the cause, and get the repaired formula" width="826"></p>
+
+<p align="center"><sub>Recorded from the built-in sample, which is invented. Press "Try a broken sample" to play it.</sub></p>
+
+- **You decide first.** The lab asks "Is this really a mistake?" before it opens a case. You know the sheet, the scanner does not.
+- **The clues come from your cells.** If the lab cannot make a fair question from a finding, it does not offer a case.
+- **It ends with the repair.** You get what is wrong, why it is easy to miss and a check that catches it. A corrected formula appears only when the sheet settles it.
+- **A card to share.** It shows the type of mistake, your score and your rank. Nothing from your sheet is on it.
+- **Nothing is kept.** The case lives in the open tab. Reload the page and it is gone.
+
+Seven kinds of finding can become a case: a typed number among formulas, a formula that differs from its neighbours, a range that stops early or starts late, a total that skips a part, a number stored as text, and an error value.
+
+It suits a team that wants to learn from a sheet it already knows. Everything also works from the keyboard: arrow keys move through the sheet and Enter inspects a cell.
 
 ## Let Claude check your sheet
 
@@ -140,6 +158,13 @@ The scanner also has its own quick checks: small sheets with a mistake it must c
 node tests/scanner.test.js
 ```
 
+Own-sheet cases have two more. One builds cases from planted mistakes and random sheets and checks that every question has one right answer. The other plays them in a browser, by mouse and by keyboard, and checks that nothing from the file is stored, copied or sent.
+
+```bash
+node tests/owncase.test.js
+python tests/owncase_play.py
+```
+
 The Claude skill is tested on good, odd and broken files. The same run checks that its copy of the scanner is the one the web page uses.
 
 ```bash
@@ -157,6 +182,7 @@ js/engine.js      case engine: frame, scoring, hints, verdict, case-closed file
 js/case01.js …    one file per case
 js/scan-core.js   the scanner's checks, shared by the page and the Claude skill
 js/scanner.js     the scanner page
+js/owncase.js     turns a finding into a case about your own sheet
 plugin/           the Claude skill
 excel-scan.zip    the same skill, packed for upload
 tools/            build-skill.sh refreshes the skill after a change to the scanner

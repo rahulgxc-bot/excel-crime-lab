@@ -529,9 +529,72 @@ function frame(){
     else if(b.dataset.opt)answer(+b.dataset.opt);
     else if(b.dataset.cause)name(+b.dataset.cause);
     else if(b.id==="own-hintBtn"&&S.step<4){lose(15);$("hintOut").textContent=K.hints[S.step-1];draw();}
-    else if(b.id==="own-againBtn"){S=fresh();$("hintOut").textContent="";$("copyMsg").textContent="";say("lab",OPENING);draw();view.querySelector(".lab").scrollIntoView({block:"start"});}
+    else if(b.id==="own-againBtn"){S=fresh();$("hintOut").textContent="";$("copyMsg").textContent="";say("lab",OPENING);draw();view.querySelector(".lab").scrollIntoView({block:"start"});var first=view.querySelector("button[data-a][tabindex='0']");if(first)first.focus({preventScroll:true});}
+    else if(b.id==="own-cardBtn")saveCard();
     else if(b.id==="own-copyBtn")XL.copy("Excel Crime Lab, a case from my own sheet: "+K.kind+". Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("copyMsg"));
   });
+  /* The sheet is one Tab stop. Arrow keys, Home and End move inside it. */
+  view.addEventListener("keydown",function(e){
+    var b=e.target.closest("button[data-a]");if(!b||!K||e.ctrlKey||e.metaKey||e.altKey)return;
+    var all=[].slice.call(view.querySelectorAll("button[data-a]")),w=K.cols.length,i=all.indexOf(b),c=i%w,to=
+      e.key==="ArrowRight"?(c<w-1?i+1:i):e.key==="ArrowLeft"?(c?i-1:i):e.key==="ArrowDown"?i+w:e.key==="ArrowUp"?i-w:e.key==="Home"?i-c:e.key==="End"?i-c+w-1:null;
+    if(to===null)return;
+    e.preventDefault();if(!all[to])return;
+    b.tabIndex=-1;all[to].tabIndex=0;all[to].focus();
+  });
+}
+function focusOn(s){var e=$(s);if(e)e.focus({preventScroll:true});}
+function nextButton(box){var b=$(box).querySelector("button:not([disabled])");if(b)b.focus({preventScroll:true});}
+
+/* The card to share. It takes three things only: the kind of mistake, the score and the rank. The small grid is a drawing, not the sheet. */
+var LINK="rahulgxc-bot.github.io/excel-crime-lab";
+function drawCard(cv,kind,score,rank){
+  var x=cv.getContext("2d"),D="'Big Shoulders Display','Arial Narrow',Impact,sans-serif",M="'IBM Plex Mono',Menlo,Consolas,monospace";
+  var INK="#14213a",TAG="#f2c230",PAPER="#f8fafb",MUTE="#a9b7cc",i,j;
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,1200,630);x.fillStyle=INK;x.fillRect(0,0,1200,630);
+  x.textBaseline="alphabetic";x.textAlign="left";
+  /* the drawn sheet, running off the right edge */
+  for(i=0;i<9;i++)for(j=0;j<4;j++){
+    var gx=772+j*118,gy=-14+i*72,hot=i===5&&j===2;
+    x.fillStyle=hot?"#c2302a":(i+j)%2?"#1a2947":"#1d2e50";x.fillRect(gx,gy,115,69);
+    x.fillStyle=hot?PAPER:"#33476f";var w=hot?66:[58,40,70,50,62][(i*2+j)%5];x.fillRect(gx+115-16-w,gy+30,w,10);
+  }
+  x.strokeStyle=TAG;x.lineWidth=7;x.strokeRect(772+2*118-5,-14+5*72-5,125,79);
+  /* brand */
+  x.fillStyle=TAG;x.fillRect(64,56,58,46);x.fillStyle="#231a00";x.font="800 38px "+D;x.fillText("XL",75,93);
+  x.fillStyle=PAPER;x.fillText("CRIME LAB",138,93);
+  /* the kind of mistake, as large as fits on two lines */
+  x.fillStyle=MUTE;x.font="600 21px "+M;x.fillText("THE MISTAKE I FOUND",64,176);
+  var words=kind.toUpperCase().split(" "),size=100,lines=[words.join(" ")],wide=function(list){return Math.max.apply(null,list.map(function(t){return x.measureText(t).width;}));};
+  x.font="900 100px "+D;
+  if(wide(lines)>560)lines=words.slice(1).map(function(q,k){return [words.slice(0,k+1).join(" "),words.slice(k+1).join(" ")];}).sort(function(p,q){return wide(p)-wide(q);})[0]||lines;   // the most even break
+  while(wide(lines)>660&&size>40){size-=4;x.font="900 "+size+"px "+D;}
+  x.fillStyle=PAPER;lines.forEach(function(t,k){x.fillText(t,64,196+size*0.86+k*size*0.96);});
+  /* stamp */
+  x.save();x.translate(70,494);x.rotate(-0.05);x.font="900 58px "+D;var sw=x.measureText("CASE CLOSED").width;
+  x.strokeStyle=TAG;x.lineWidth=6;x.strokeRect(0,-60,sw+44,78);x.fillStyle=TAG;x.fillText("CASE CLOSED",22,0);x.restore();
+  /* score and rank */
+  var sx=70+sw+44+38;x.fillStyle=PAPER;x.font="900 82px "+D;x.fillText(String(score),sx,494);
+  var nw=x.measureText(String(score)).width;x.fillStyle=MUTE;x.font="600 21px "+M;x.fillText("OF 100",sx+nw+12,464);
+  x.fillStyle=TAG;x.font="800 32px "+D;x.fillText(rank.toUpperCase(),sx+nw+12,495);
+  /* link */
+  x.fillStyle=PAPER;x.font="600 23px "+M;x.fillText(LINK,64,582);
+}
+function showCard(){
+  var run=S,k=K,cv=$("card"),rank=XL.rank(S.score);
+  cv.setAttribute("aria-label","Card to share: "+K.kind+". Case closed with "+S.score+" of 100. Rank: "+rank+".");
+  var go=function(){if(S===run&&S.step>3&&document.contains(cv))drawCard(cv,k.kind,run.score,rank);};
+  go();
+  if(document.fonts&&document.fonts.load)Promise.all(["900 80px 'Big Shoulders Display'","800 38px 'Big Shoulders Display'","600 21px 'IBM Plex Mono'"].map(function(f){return document.fonts.load(f);})).then(go,go);
+}
+function saveCard(){
+  $("card").toBlob(function(blob){
+    if(!blob){$("copyMsg").textContent="The browser could not make the picture.";return;}
+    var a=document.createElement("a"),u=URL.createObjectURL(blob);
+    a.href=u;a.download="excel-crime-lab-case-closed.png";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},4000);
+    $("copyMsg").textContent="Card saved to your downloads.";
+  },"image/png");
 }
 function play(one){
   if(!view)frame();
@@ -540,30 +603,33 @@ function play(one){
   K.others={};one.sheet.findings.forEach(function(f){if(f.r!==undefined&&!api.isFine(one.sheet,f))K.others[f.addr]=1;});
   var st=K.story,shown=K.colNames[0]+(K.rows[0]+1)+" to "+K.colNames[K.cols.length-1]+(K.rows[K.rows.length-1]+1);
   view.innerHTML=
-  "<section class='hero'><div class='wrap'><div><p class='caseno'>Your own evidence</p><h1>Your own <span>case</span></h1><p class='lede'>This is a piece of your own sheet. Something in it is wrong. <strong>Find the cell, work out the clue and name the cause.</strong></p></div>"+
-  "<aside class='tagcard' aria-label='Evidence tag'><h2>Evidence tag</h2><dl><dt>Item</dt><dd>Your own file</dd><dt>Sheet</dt><dd class='ownname'>"+esc(one.sheet.name)+"</dd><dt>Cells</dt><dd>"+shown+"</dd><dt>Error</dt><dd>Not known yet</dd></dl></aside></div></section>"+
+  "<section class='hero'><div class='wrap'><div><p class='caseno'>Your own evidence</p><h1 id='own-title' tabindex='-1'>Your own <span>case</span></h1><p class='lede'>This is a piece of your own sheet. Something in it is wrong. <strong>Find the cell, work out the clue and name the cause.</strong></p></div>"+
+  "<aside class='tagcard' aria-label='Evidence tag'><h2>Evidence tag</h2><dl><dt>Item</dt><dd>Your own file</dd><dt>Sheet</dt><dd class='ownname'>"+esc(one.sheet.name)+"</dd><dt>Cells</dt><dd>"+shown+"</dd><dt>Error</dt><dd id='own-tagError'>Not known yet</dd></dl></aside></div></section>"+
   "<main class='lab'><div class='wrap'><section class='exhibit' aria-labelledby='own-exh'>"+
     "<div class='exhead'><h2 id='own-exh'>Exhibit: your sheet</h2><small>A copy. Your file is not changed</small></div>"+
     "<div class='tools'><button class='btn go' id='own-flagBtn' type='button' disabled>Flag selected cell</button><a class='btn' href='#scanner'>Back to the scan</a></div>"+
     "<div class='fbar' aria-label='Formula bar'><div class='addr' id='own-addr'>&nbsp;</div><div class='fx'>fx</div><div id='own-fval'>Select a cell</div></div>"+
     "<div class='note' id='own-note' role='status' aria-live='polite'><i>Lab</i><span id='own-noteText'></span></div>"+
-    "<div class='gridwrap'><table class='sheet own' aria-label='A window of your sheet'><thead id='own-thead'></thead><tbody id='own-tbody'></tbody></table></div>"+
-    "<div class='ask' id='own-ask' hidden><h3>What does the evidence say?</h3><p class='ownq'>"+esc(K.ask)+"</p><p>"+esc(K.askNote)+"</p><div class='numrow' id='own-opts'></div></div>"+
-    "<div class='verdict' id='own-verdict' hidden><h3>Your verdict: what happened?</h3><p>"+esc(K.cell)+" is the cell. What went wrong in it?</p><div class='choices' id='own-choices'></div></div>"+
-    "<p class='recon'>A small window of your sheet, with the values saved in the file. It stays in this browser tab."+(K.hidden.length?" Hidden in the file: "+K.hidden.join(", ")+".":"")+"</p></section>"+
+    "<div class='gridwrap'><table class='sheet own' aria-label='A window of your sheet' aria-describedby='own-keys'><thead id='own-thead'></thead><tbody id='own-tbody'></tbody></table></div>"+
+    "<div class='ask' id='own-ask' hidden><h3 id='own-askHead' tabindex='-1'>What does the evidence say?</h3><p class='ownq'>"+esc(K.ask)+"</p><p>"+esc(K.askNote)+"</p><div class='numrow' id='own-opts'></div></div>"+
+    "<div class='verdict' id='own-verdict' hidden><h3 id='own-verdictHead' tabindex='-1'>Your verdict: what happened?</h3><p>"+esc(K.cell)+" is the cell. What went wrong in it?</p><div class='choices' id='own-choices'></div></div>"+
+    "<p class='sr' id='own-keys'>Use the arrow keys to move between cells and Enter to inspect one.</p><p class='recon'>A small window of your sheet, with the values saved in the file. It stays in this browser tab."+(K.hidden.length?" Hidden in the file: "+K.hidden.join(", ")+".":"")+"</p></section>"+
   "<aside class='panel' aria-label='Investigation'><h2>Your investigation</h2><p class='rule'>Lab rule: a finding is a reason to look, not proof of a mistake.</p>"+
     "<ol class='steps' id='own-steps'><li>Flag the suspicious cell.</li><li>Work out the clue.</li><li>Name the cause.</li></ol>"+
     "<button class='btn' id='own-hintBtn' type='button'>Ask the lab for a hint (−15)</button><div class='hintout' id='own-hintOut' role='status' aria-live='polite'></div>"+
     "<div class='scorebox'><div><span>Score</span><b id='own-score'>100</b></div></div></aside></div></main>"+
-  "<section class='closed' id='own-closed' hidden aria-labelledby='own-cc'><div class='wrap'><div><div class='stamp' id='own-cc'>Case closed</div>"+
+  "<section class='closed' id='own-closed' hidden aria-labelledby='own-cc'><div class='wrap'><div><div class='stamp' id='own-cc' tabindex='-1'>Case closed</div>"+
     "<p class='rank'>Final score <span id='own-finalScore'>0</span> of 100<b id='own-rankName'></b></p>"+
     "<button class='btn go' id='own-copyBtn' type='button'>Copy my result</button><button class='btn' id='own-againBtn' type='button'>Play again</button><a class='btn' href='#scanner'>Back to the scan</a>"+
-    "<p class='rank' id='own-copyMsg' role='status' aria-live='polite' style='margin-top:12px'></p></div>"+
+    "<p class='rank' id='own-copyMsg' role='status' aria-live='polite' style='margin-top:12px'></p>"+
+    "<div class='owncard'><canvas id='own-card' width='1200' height='630' role='img'></canvas>"+
+    "<button class='btn' id='own-cardBtn' type='button'>Save this card (PNG)</button><p>It shows the type of mistake, your score and your rank. Nothing from your sheet is on it.</p></div></div>"+
     "<div class='file'><h3>What is wrong</h3><p>"+esc(st.wrong)+"</p><h3>Why it is easy to miss</h3><p>"+esc(st.easy)+"</p>"+
     "<h3>How to repair it</h3><p>"+esc(st.fix)+"</p>"+(st.code?"<p class='owncode'><code>"+esc(st.code)+"</code></p>":"")+(st.after?"<p>"+esc(st.after)+"</p>":"")+
     "<h3>The check that catches it</h3><ol>"+st.check.map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+"</ol></div></div></section>";
   say("lab",OPENING);draw();
   location.hash="own-case";
+  setTimeout(function(){focusOn("title");},0);
 }
 function cellAt(a){for(var i=0;i<K.grid.length;i++)for(var j=0;j<K.grid[i].length;j++)if(K.grid[i][j].a===a)return K.grid[i][j];return null;}
 function look(){
@@ -572,20 +638,20 @@ function look(){
 }
 function flag(){
   var z=cellAt(S.sel);if(!z||S.step!==1)return;
-  if(z.hit){S.step=2;say("good",(z.a!==K.cell?z.a+" has the same problem as "+K.cell+", so that counts. ":"")+K.found);draw();glide($("ask"),"nearest");return;}
+  if(z.hit){S.step=2;say("good",(z.a!==K.cell?z.a+" has the same problem as "+K.cell+", so that counts. ":"")+K.found);draw();glide($("ask"),"nearest");focusOn("askHead");return;}
   if(K.others[z.a]){say("lab",z.a+" is on the scanner's list too, but for another reason. That is a case of its own. This one is about a different cell. No points lost.");return;}
   if(z.k==="empty"||z.k==="text"){say("lab",z.a+(z.k==="empty"?" is empty.":" is a label.")+" Flag a cell that holds a number or a formula.");return;}
   lose(5);say("bad",(z.passed?"The error in "+z.a+" comes from another cell. Find the one where it starts.":z.a+" is not the cell this case is about.")+" (−5)");draw();
 }
 function answer(i){
   var o=K.options[i];if(S.step!==2||!o)return;
-  if(o.ok){S.step=3;say("good",K.solved2);draw();glide($("verdict"),"nearest");}
-  else{S.missed.push(i);lose(5);say("bad",o.why+" (−5)");draw();}
+  if(o.ok){S.step=3;say("good",K.solved2);draw();glide($("verdict"),"nearest");focusOn("verdictHead");}
+  else{S.missed.push(i);lose(5);say("bad",o.why+" (−5)");draw();nextButton("opts");}
 }
 function name(i){
   var c=K.causes[i];if(S.step!==3||!c)return;
-  if(c.ok){S.step=4;say("good","Correct. The case file below says how to repair the cell.");draw();setTimeout(function(){if(S.step===4)glide($("closed"),"start");},1200);}
-  else{S.tried.push(i);lose(10);say("bad",c.why+" (−10)");draw();}
+  if(c.ok){S.step=4;say("good","Correct. The case file below says how to repair the cell.");draw();var run=S;setTimeout(function(){if(S===run&&!view.hidden){glide($("closed"),"start");focusOn("cc");}},1200);}
+  else{S.tried.push(i);lose(10);say("bad",c.why+" (−10)");draw();nextButton("choices");}
 }
 function draw(){
   var sel=S.sel?cellAt(S.sel):null,li=$("steps").children,last=K.rows.length-1;
@@ -599,7 +665,7 @@ function draw(){
       "<tr"+(K.rows[i]===K.head?" class='ownhead'":"")+"><th class='rn' scope='row'>"+(K.rows[i]+1)+"</th>"+row.map(function(z,j){
         var cls=(z.k==="text"||z.k==="formula"&&z.s&&isNaN(parseFloat(z.s.replace(/[^\d.-]/g,"")))?"txt ":"")+
           (sel&&sel.reads.indexOf(z.a)>=0?"inrange ":"")+(S.step>2&&K.mark.indexOf(z.a)>=0?"outrange ":"")+(S.step>1&&z.a===K.cell?"flag origin ":"")+(S.sel===z.a?"sel":"");
-        return (gapC(j)?"<td class='gapc'></td>":"")+"<td class='"+cls+"'><button type='button' data-a='"+z.a+"' aria-label='"+esc(z.a+", "+(z.s||"empty"))+"'>"+esc(z.s)+"</button></td>";
+        return (gapC(j)?"<td class='gapc'></td>":"")+"<td class='"+cls+"'><button type='button' data-a='"+z.a+"' tabindex='"+(z.a===(S.sel||K.grid[0][0].a)?0:-1)+"'"+(S.sel===z.a?" aria-current='true'":"")+" aria-label='"+esc(z.a+", "+(z.s||"empty"))+"'>"+esc(z.s)+"</button></td>";
       }).join("")+"</tr>";}).join("");
   $("addr").textContent=S.sel||"\u00a0";
   $("fval").textContent=!sel?"Select a cell":sel.f||sel.s;
@@ -609,7 +675,8 @@ function draw(){
   $("opts").innerHTML=buttons(K.options,"opt",S.missed);
   $("choices").innerHTML=buttons(K.causes,"cause",S.tried);
   $("closed").hidden=S.step<4;
-  if(S.step>3){$("finalScore").textContent=S.score;$("rankName").textContent=XL.rank(S.score);}
+  if(S.step>3){$("finalScore").textContent=S.score;$("rankName").textContent=XL.rank(S.score);showCard();}
+  $("tagError").textContent=S.step>3?K.kind:"Not known yet";
 }
 /* The case lives in memory only, so after a reload there is nothing to show. Go back to the scanner. */
 if(location.hash==="#own-case")location.replace("#scanner");

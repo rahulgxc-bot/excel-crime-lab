@@ -137,6 +137,15 @@ async def run(browser, width, height):
         await fits(addr + " closed")
         if addr == "B12":
             check("B12 repaired formula", await pg.inner_text(".owncode"), "=SUM(B2:B11)")
+            check("the evidence tag names the mistake", await pg.inner_text("#own-tagError"), "Range stops early")
+            async with pg.expect_download() as got:
+                await pg.click("#own-cardBtn")
+            saved = await got.value
+            png = pathlib.Path(await saved.path()).read_bytes()
+            check("card is a 1200 by 630 PNG", (png[:4], int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")), (b"\x89PNG", 1200, 630))
+            check("card file name says nothing about the file", saved.suggested_filename, "excel-crime-lab-case-closed.png")
+            if SHOTS:
+                pathlib.Path(f"{SHOTS}/7-card-{width}.png").write_bytes(png)
             await shot("5-closed", "#own-closed")
             await shot("6-whole-case")
 
@@ -165,6 +174,44 @@ async def run(browser, width, height):
     for _ in range(9):
         await pg.click("#own-hintBtn")
     check("the score stops at 10", await score(), "10")
+
+    # Keyboard only: open, move, flag, answer, name the cause
+    await pg.click("#nav a[data-v='scanner']")
+    active = "document.activeElement.id||document.activeElement.dataset.a||document.activeElement.dataset.own"
+    await line("B12").locator("button[data-own=ask]").focus()
+    await pg.keyboard.press("Enter")
+    check("keys: the question takes focus", await pg.evaluate(active), "yes")
+    await pg.keyboard.press("Enter")
+    await pg.wait_for_function("document.activeElement.id==='own-title'")
+    check("keys: the sheet is one Tab stop", await pg.locator("#own-tbody button[tabindex='0']").count(), 1)
+    await pg.locator("#own-tbody button[tabindex='0']").focus()
+    for key in ["ArrowLeft", "ArrowUp"] + ["ArrowDown"] * 11 + ["End", "Home", "ArrowRight"]:
+        await pg.keyboard.press(key)
+    check("keys: arrows reach the cell and stop at the edges", await pg.evaluate(active), "B12")
+    await pg.keyboard.press("Enter")
+    check("keys: focus stays on the inspected cell", await pg.evaluate(active), "B12")
+    await pg.focus("#own-flagBtn")
+    await pg.keyboard.press("Enter")
+    check("keys: focus goes to the question", await pg.evaluate(active), "own-askHead")
+    wrong = pg.locator("#own-opts button").get_by_text("Row 10", exact=True)
+    await wrong.focus()
+    await pg.keyboard.press("Enter")
+    check("keys: focus survives a wrong answer", await pg.evaluate("document.activeElement.closest('#own-opts')!==null"))
+    await pg.locator("#own-opts button").get_by_text("Row 11", exact=True).focus()
+    await pg.keyboard.press("Enter")
+    check("keys: focus goes to the verdict", await pg.evaluate(active), "own-verdictHead")
+    await pg.locator("#own-choices button").filter(has_text="The range stops before").first.focus()
+    await pg.keyboard.press("Enter")
+    await pg.wait_for_function("document.activeElement.id==='own-cc'")
+    check("keys: solved without a mouse", await pg.inner_text("#own-finalScore"), "95")
+
+    # The card is given the kind, the score and the rank, and draws no other words
+    drawn = await pg.evaluate("""async()=>{const p=CanvasRenderingContext2D.prototype,o=p.fillText,t=[];p.fillText=function(s,...a){t.push(s);return o.call(this,s,...a)};
+      document.querySelector('#own-againBtn').click();
+      const tap=q=>document.querySelector(q).click(),by=(box,s)=>[...document.querySelectorAll(box+' button')].find(b=>b.textContent.startsWith(s)).click();
+      tap("#own-tbody button[data-a='B12']");tap('#own-flagBtn');by('#own-opts','Row 11');by('#own-choices','The range stops before');
+      await new Promise(r=>setTimeout(r,300));p.fillText=o;return [...new Set(t)].sort()}""")
+    check("every word on the card", drawn, sorted(["XL", "CRIME LAB", "THE MISTAKE I FOUND", "RANGE", "STOPS EARLY", "CASE CLOSED", "100", "OF 100", "CHIEF EXAMINER", "rahulgxc-bot.github.io/excel-crime-lab"]))
 
     # The other two kinds, through the real file picker
     data = base64.b64decode(await pg.evaluate(OTHERS))

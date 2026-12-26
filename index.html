@@ -437,6 +437,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .own .ownhead button{font-weight:600}
 .own .gapr td{height:26px;padding:0 8px;background:var(--bench);color:var(--soft);font-size:12px}
 .own .gapc{width:22px;min-width:22px;background:var(--bench);color:var(--soft)}
+.owncard{margin-top:22px;display:grid;gap:10px;justify-items:start;max-width:440px}
+.owncard canvas{display:block;width:100%;height:auto;border:1.5px solid color-mix(in srgb,var(--slab-ink) 35%,transparent)}
+.owncard .btn{margin:0}
+.owncard p{font-size:14px;line-height:1.45;opacity:.8}
+#v-own-case [tabindex="-1"]:focus{outline:none}
+#v-own-case .closed .stamp{animation:stampdown .35s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes stampdown{from{transform:rotate(-14deg) scale(1.7);opacity:0}}
 .owncode code{display:inline-block;line-height:1.5;overflow-wrap:anywhere}
 @media (max-width:480px){.sheet.own{font-size:12px}.own td button{max-width:116px;padding:0 4px}}
 @media (max-width:480px){.sheetres li{grid-template-columns:52px minmax(0,1fr)}.sheetres li>div{grid-column:1/-1}}
