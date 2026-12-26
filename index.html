@@ -421,6 +421,24 @@ li.check .sev{background:var(--tag);color:var(--tag-ink);border-color:var(--tag-
 .sheetres code{display:inline-block;margin-top:6px;font:500 13px/1.4 var(--mono);background:var(--grid-soft);padding:3px 7px;overflow-wrap:anywhere}
 .cut{padding:9px 12px;font:500 12px/1.5 var(--mono);color:var(--soft)}
 @media (max-width:900px){.scan .wrap{grid-template-columns:1fr}}
+.ownopen{display:block;margin-top:10px}
+.owngate{margin-top:10px;border:1.5px solid var(--ink);border-left:6px solid var(--tag);padding:12px 14px;display:grid;gap:6px}
+.owngate h4{margin:0;font:800 20px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.owngate p{overflow-wrap:anywhere}
+.owngate .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sheetres li.isfine>.sev,.sheetres li.isfine>.addr,.sheetres li.isfine strong{opacity:.55;text-decoration:line-through}
+.ownfine .btn{margin-left:8px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.ownname{overflow-wrap:anywhere}
+.ownq{font-weight:600;overflow-wrap:anywhere}
+.ask .ownq{color:var(--ink);font-size:17px}
+#own-opts .btn{overflow-wrap:anywhere;text-align:left}
+.own td button{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.own .ownhead button{font-weight:600}
+.own .gapr td{height:26px;padding:0 8px;background:var(--bench);color:var(--soft);font-size:12px}
+.own .gapc{width:22px;min-width:22px;background:var(--bench);color:var(--soft)}
+.owncode code{display:inline-block;line-height:1.5;overflow-wrap:anywhere}
+@media (max-width:480px){.sheet.own{font-size:12px}.own td button{max-width:116px;padding:0 4px}}
 @media (max-width:480px){.sheetres li{grid-template-columns:52px minmax(0,1fr)}.sheetres li>div{grid-column:1/-1}}
 </style>
 <div class="view" id="v-scanner" hidden>
@@ -556,6 +574,7 @@ footer{border-top:2px solid var(--ink);padding:14px 0 26px;font:400 12px/1.6 var
 <script src="js/case06.js"></script>
 <script src="js/case07.js"></script>
 <script src="js/scan-core.js"></script>
+<script src="js/owncase.js"></script>
 <script src="js/scanner.js"></script>
 <script>XL.boot();</script>
 </body>
