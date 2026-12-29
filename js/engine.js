@@ -29,6 +29,8 @@ XL.makeCase=function(cfg){
     "<div class='stamp' id='"+id("cc")+"'>Case closed</div>"+
     "<p class='rank'>Final score <span id='"+id("finalScore")+"'>0</span> of 100<b id='"+id("rankName")+"'>Field analyst</b></p>"+
     "<button class='btn go' id='"+id("copyBtn")+"' type='button'>Copy my result</button><button class='btn' id='"+id("againBtn")+"' type='button'>Play again</button>"+
+    (cfg.n==="07"?"<a class='btn' href='#scanner'>Scan your sheet</a>":
+      "<a class='btn' href='#case-0"+(Number(cfg.n)+1)+"'>Next case</a>")+
     "<p class='rank' id='"+id("copyMsg")+"' role='status' aria-live='polite' style='margin-top:12px'></p></div>"+
     "<div class='file'>"+cfg.story+"<p class='src'>Sources: "+cfg.sources+"</p></div></div></section>";
   document.getElementById("more-views").appendChild(view);

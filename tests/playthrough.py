@@ -35,11 +35,12 @@ async def run(width, height):
         await pg.goto(PAGE.as_uri())
         tag = f"[{width}px] "
 
-        async def open_case(n):
-            await pg.click(f"#nav a[data-v='case-{n}']")
+        async def next_case(n):
+            await pg.click(".view:not([hidden]) .closed a:text-is('Next case')")
+            await pg.wait_for_selector(f"#v-case-{n}:not([hidden])")
 
         # Case 01: flag a bad bid, flag the first bad bid, name the cause
-        await open_case("01")
+        await pg.click("#nav a[data-v='case-01']")
         for cell in ("D12", "D8"):
             await pg.click(f"td[data-a='{cell}'] button")
             await pg.click("#flagBtn")
@@ -47,7 +48,7 @@ async def run(width, height):
         check(tag + "case 01 perfect run", await solved(pg, ""), "100")
 
         # Case 02: flag the short file, flag the last row, name the cause
-        await open_case("02")
+        await next_case("02")
         await pg.click("#b-files button[data-i='3']")
         await pg.click("#b-flagBtn")
         await pg.fill("#b-goRow", "70000")
@@ -59,7 +60,7 @@ async def run(width, height):
         check(tag + "case 02 perfect run", await solved(pg, "b-"), "100")
 
         # Case 03: find the gap, unhide, count, name the cause
-        await open_case("03")
+        await next_case("03")
         check(tag + "case 03 starts with 14 rows", await pg.locator("#c3-tbody tr[data-r]").count(), 14)
         await pg.click("#c3-tbody tr[data-r='5'] button")
         await pg.click("#c3-flagBtn")
@@ -70,7 +71,7 @@ async def run(width, height):
         check(tag + "case 03 perfect run", await solved(pg, "c3-"), "100")
 
         # Case 04: flag the short average, flag where it should end, name the cause
-        await open_case("04")
+        await next_case("04")
         await pg.click("#c4-tbody button[data-c='D'][data-r='22']")
         check(tag + "case 04 formula bar", await pg.inner_text("#c4-fval"), "=AVERAGE(D2:D16)")
         await pg.click("#c4-flagBtn")
@@ -80,7 +81,7 @@ async def run(width, height):
         check(tag + "case 04 perfect run", await solved(pg, "c4-"), "100")
 
         # Case 05: hand check, wrong token, the fix
-        await open_case("05")
+        await next_case("05")
         check(tag + "case 05 broken D2", await pg.inner_text("#c5-tbody tr:first-child td:last-child"), "0.20")
         await pg.click("#c5-nums button[data-n='0.40']")
         await pg.click("#c5-tokens button[data-id='bot']")
@@ -89,7 +90,7 @@ async def run(width, height):
         check(tag + "case 05 repaired D2", await pg.inner_text("#c5-tbody tr:first-child td:last-child"), "0.40")
 
         # Case 06: flag the line, size of the error, name the cause
-        await open_case("06")
+        await next_case("06")
         check(tag + "case 06 broken total", await pg.inner_text("#c6-tbody tr:last-child td:last-child"), "2,600")
         await pg.click("#c6-tbody button[data-i='3']")
         await pg.click("#c6-flagBtn")
@@ -99,7 +100,7 @@ async def run(width, height):
         check(tag + "case 06 repaired total", await pg.inner_text("#c6-tbody tr:last-child td:last-child"), "0")
 
         # Case 07: two totals in the real sheet, in either order, then the cause
-        await open_case("07")
+        await next_case("07")
         check(tag + "case 07 broken total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "929,340,066")
         for cell in ("R44", "L24"):
             await pg.click(f"#c7-tbody button[data-k='{cell}']")
@@ -109,7 +110,8 @@ async def run(width, height):
         check(tag + "case 07 repaired total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "989,784,770")
 
         # Scanner: the sample holds six planted findings
-        await pg.click("#nav a[data-v='scanner']")
+        await pg.click("#c7-closed a:text-is('Scan your sheet')")
+        await pg.wait_for_selector("#v-scanner:not([hidden])")
         await pg.click("#s-sampleBtn")
         found = await pg.evaluate("[...document.querySelectorAll('#s-results .sheetres li')].map(l=>l.querySelector('.addr').textContent+' '+l.querySelector('strong').textContent)")
         for want in ("D6 Typed number among formulas", "F5 Error value", "B12 Range stops early", "B7 Number stored as text", "D9 Formula differs from its neighbours"):
@@ -118,7 +120,7 @@ async def run(width, height):
 
         # On a long sheet the buttons and the lab's answer must stay in sight
         for n, cell, bar in (("04", "#c4-tbody button[data-c='D'][data-r='22']", "c4"), ("07", "#c7-tbody button[data-k='R44']", "c7")):
-            await open_case(n)
+            await pg.click(f"#nav a[data-v='case-{n}']")
             await pg.click(f"#{bar}-againBtn")
             await pg.click(cell)
             box = await pg.evaluate("k=>['flagBtn','note'].map(i=>{const r=document.getElementById(k+'-'+i).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})", bar)
