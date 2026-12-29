@@ -37,6 +37,13 @@ async def run(width, height):
 
         async def open_case(n):
             await pg.click(f"#nav a[data-v='case-{n}']")
+            await pg.wait_for_selector(f"#v-case-{n}:not([hidden])")
+
+        async def check_error_tag(n, visible):
+            label = pg.locator(f"#v-case-{n} .tagcard dt:text-is('Error')")
+            detail = label.locator("xpath=following-sibling::dd[1]")
+            check(tag + f"case {n} error visibility", (await label.is_visible(), await detail.is_visible()),
+                  (visible, visible))
 
         # Case 01: flag a bad bid, flag the first bad bid, name the cause
         await open_case("01")
@@ -71,6 +78,7 @@ async def run(width, height):
 
         # Case 04: flag the short average, flag where it should end, name the cause
         await open_case("04")
+        await check_error_tag("04", False)
         await pg.click("#c4-tbody button[data-c='D'][data-r='22']")
         check(tag + "case 04 formula bar", await pg.inner_text("#c4-fval"), "=AVERAGE(D2:D16)")
         await pg.click("#c4-flagBtn")
@@ -78,34 +86,41 @@ async def run(width, height):
         await pg.click("#c4-flagBtn")
         await pg.click("#c4-choices button[data-id='range']")
         check(tag + "case 04 perfect run", await solved(pg, "c4-"), "100")
+        await check_error_tag("04", True)
 
         # Case 05: hand check, wrong token, the fix
         await open_case("05")
+        await check_error_tag("05", False)
         check(tag + "case 05 broken D2", await pg.inner_text("#c5-tbody tr:first-child td:last-child"), "0.20")
         await pg.click("#c5-nums button[data-n='0.40']")
         await pg.click("#c5-tokens button[data-id='bot']")
         await pg.click("#c5-choices button[data-id='avg']")
         check(tag + "case 05 perfect run", await solved(pg, "c5-"), "100")
+        await check_error_tag("05", True)
         check(tag + "case 05 repaired D2", await pg.inner_text("#c5-tbody tr:first-child td:last-child"), "0.40")
 
         # Case 06: flag the line, size of the error, name the cause
         await open_case("06")
+        await check_error_tag("06", False)
         check(tag + "case 06 broken total", await pg.inner_text("#c6-tbody tr:last-child td:last-child"), "2,600")
         await pg.click("#c6-tbody button[data-i='3']")
         await pg.click("#c6-flagBtn")
         await pg.click("#c6-nums button[data-n='2600']")
         await pg.click("#c6-choices button[data-id='sign']")
         check(tag + "case 06 perfect run", await solved(pg, "c6-"), "100")
+        await check_error_tag("06", True)
         check(tag + "case 06 repaired total", await pg.inner_text("#c6-tbody tr:last-child td:last-child"), "0")
 
         # Case 07: two totals in the real sheet, in either order, then the cause
         await open_case("07")
+        await check_error_tag("07", False)
         check(tag + "case 07 broken total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "929,340,066")
         for cell in ("R44", "L24"):
             await pg.click(f"#c7-tbody button[data-k='{cell}']")
             await pg.click("#c7-flagBtn")
         await pg.click("#c7-choices button[data-id='cover']")
         check(tag + "case 07 perfect run", await solved(pg, "c7-"), "100")
+        await check_error_tag("07", True)
         check(tag + "case 07 repaired total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "989,784,770")
 
         # Scanner: the sample holds six planted findings
@@ -120,6 +135,7 @@ async def run(width, height):
         for n, cell, bar in (("04", "#c4-tbody button[data-c='D'][data-r='22']", "c4"), ("07", "#c7-tbody button[data-k='R44']", "c7")):
             await open_case(n)
             await pg.click(f"#{bar}-againBtn")
+            await check_error_tag(n, False)
             await pg.click(cell)
             box = await pg.evaluate("k=>['flagBtn','note'].map(i=>{const r=document.getElementById(k+'-'+i).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})", bar)
             check(tag + f"case {n} flag button and note stay in sight", box, [True, True])
