@@ -531,7 +531,7 @@ function frame(){
     else if(b.id==="own-hintBtn"&&S.step<4){lose(15);$("hintOut").textContent=K.hints[S.step-1];draw();}
     else if(b.id==="own-againBtn"){S=fresh();$("hintOut").textContent="";$("copyMsg").textContent="";say("lab",OPENING);draw();view.querySelector(".lab").scrollIntoView({block:"start"});var first=view.querySelector("button[data-a][tabindex='0']");if(first)first.focus({preventScroll:true});}
     else if(b.id==="own-cardBtn")saveCard();
-    else if(b.id==="own-copyBtn")XL.copy("Excel Crime Lab, a case from my own sheet: "+K.kind+". Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("copyMsg"));
+    else if(b.id==="own-copyBtn")XL.copy("Excel Crime Lab, a case from my own sheet: "+K.kind+". Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("copyMsg"),"scanner");
   });
   /* The sheet is one Tab stop. Arrow keys, Home and End move inside it. */
   view.addEventListener("keydown",function(e){

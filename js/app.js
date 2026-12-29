@@ -24,7 +24,8 @@ var XL=window.XL={
   best:function(key,score,el){
     try{var k="xlcl."+key+".best",o=+localStorage.getItem(k)||0;if(score&&score>o){localStorage.setItem(k,score);o=score;}el.textContent=o||"–";}catch(e){}
   },
-  copy:function(text,msgEl){
+  copy:function(text,msgEl,view){
+    text+=" https://rahulgxc-bot.github.io/excel-crime-lab/#"+view;
     var done=function(ok){msgEl.textContent=ok?"Copied. Paste it anywhere.":text;};
     try{navigator.clipboard.writeText(text).then(function(){done(true);},function(){done(false);});}catch(e){done(false);}
   },

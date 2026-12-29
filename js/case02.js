@@ -122,7 +122,7 @@ $("b-againBtn").addEventListener("click",function(){S=fresh();$("b-hintOut").tex
   say("lab","New run. Five labs sent their results today. Open each file and check that nothing is missing.");
   document.querySelector("#v-case-02 .lab").scrollIntoView({block:"start"});});
 $("b-copyBtn").addEventListener("click",function(){
-  XL.copy("Excel Crime Lab, Case 02: The 65,536th row. Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("b-copyMsg"));});
+  XL.copy("Excel Crime Lab, Case 02: The 65,536th row. Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("b-copyMsg"),"case-02");});
 
 XL.reg("c2",function(d){
   if(d&&d.step){for(var k in S)if(k in d)S[k]=d[k];}

@@ -146,8 +146,7 @@ $("againBtn").addEventListener("click",function(){S={step:1,score:100,lens:false
   document.querySelector("#v-case-01 .lab").scrollIntoView({block:"start"});});
 $("copyBtn").addEventListener("click",function(){
   var t="Excel Crime Lab, Case 01: The $24 million paste. Solved with "+S.score+"/100. Rank: "+rank(S.score)+".";
-  var done=function(ok){$("copyMsg").textContent=ok?"Copied. Paste it anywhere.":t;};
-  try{navigator.clipboard.writeText(t).then(function(){done(true);},function(){done(false);});}catch(e){done(false);}
+  XL.copy(t,$("copyMsg"),"case-01");
 });
 
 function start(d){

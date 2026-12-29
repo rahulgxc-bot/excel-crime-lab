@@ -63,7 +63,7 @@ XL.makeCase=function(cfg){
     else{if(S.tried.indexOf(c.id)<0){S.tried.push(c.id);S.score=Math.max(10,S.score-10);}api.say("bad",c.why+" (−10)");render();}
   });
   $("againBtn").addEventListener("click",function(){S=fresh();$("hintOut").textContent="";api.say("lab",cfg.opening);render();view.querySelector(".lab").scrollIntoView({block:"start"});});
-  $("copyBtn").addEventListener("click",function(){XL.copy("Excel Crime Lab, Case "+cfg.n+": "+cfg.plain+". Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("copyMsg"));});
+  $("copyBtn").addEventListener("click",function(){XL.copy("Excel Crime Lab, Case "+cfg.n+": "+cfg.plain+". Solved with "+S.score+"/100. Rank: "+XL.rank(S.score)+".",$("copyMsg"),"case-"+cfg.n);});
   cfg.init(api);
   XL.reg(p,function(d){
     if(d&&d.step){S.step=d.step;S.score=d.score;S.tried=d.tried||[];S.hints=d.hints||0;if(d.x)for(var k in d.x)S.x[k]=d.x[k];}
