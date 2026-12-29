@@ -3,11 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Excel Crime Lab</title>
+<title>Excel Crime Lab: a detective game about real spreadsheet disasters</title>
 <meta name="description" content="A detective game about real spreadsheet disasters. Seven playable cases and a scanner for your own Excel files. Runs in the browser, nothing is uploaded.">
 <meta property="og:title" content="Excel Crime Lab">
 <meta property="og:description" content="Real spreadsheet disasters. You find the cell.">
-<meta property="og:image" content="docs/social.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rahulgxc-bot.github.io/excel-crime-lab/">
+<meta property="og:image" content="https://rahulgxc-bot.github.io/excel-crime-lab/docs/social.png">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="Excel Crime Lab. Case 01: The $24 million paste">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2c230'/%3E%3Cpath d='M5 8l8 16M13 8L5 24M18 8v14.5h9' fill='none' stroke='%23231a00' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Plan: a forensic lab form. Cool bench grey, ink navy, evidence-tag yellow as the one loud colour,
@@ -71,7 +78,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <section class="hero">
   <div class="wrap">
     <div>
-      <p class="caseno">Case 01</p>
+      <p class="caseno">Detective game · Case 01 of 7</p>
       <h1>The <span>$24 million</span> paste</h1>
       <p class="lede">In May 2003 a power trader sent its bids to an auction in New York. The numbers were real. The rows they sat in were not. <strong>Find what went wrong before the bids go out.</strong></p>
     </div>
@@ -153,6 +160,19 @@ table.sheet{border-collapse:collapse;width:100%;font:400 14px/1 var(--mono);font
 .choices .btn[data-x="no"]{border-color:var(--alarm);color:var(--alarm);text-decoration:line-through}
 .recon{padding:9px 12px;font:400 12px/1.45 var(--mono);color:var(--soft);border-top:1px solid var(--line)}
 [hidden]{display:none!important}
+/* The buttons and the lab's answer stay in sight while you search a long sheet. */
+.dock{background:var(--paper)}
+@media (min-height:600px){.dock{position:sticky;top:0;z-index:2}.exhibit table button{scroll-margin-top:240px}}
+/* Phone: the sheet comes before the evidence tag, so there is something to do on the first screen. */
+@media (max-width:760px){
+.view:has(>.lab){display:flex;flex-direction:column}
+.view:has(>.lab)>.hero,.view:has(>.lab)>.hero>.wrap{display:contents}
+.view:has(>.lab)>.hero>.wrap>div{padding:20px 20px 18px}
+.view:has(>.lab)>.lab{order:1;padding-bottom:22px}
+.view:has(>.lab)>.closed{order:2}
+.view:has(>.lab)>.hero .tagcard{order:3;margin:22px 20px 0}
+}
+@media (max-width:480px){.view:has(>.lab)>.hero>.wrap>div{padding:16px 16px 14px}.view:has(>.lab)>.hero .tagcard{margin:18px 16px 0}.lab .panel{gap:10px;padding:12px}.lab .steps{gap:6px}.lab .steps li{font-size:14px}.lab .scorebox{padding-top:8px}.lab .scorebox b{font-size:30px}}
 @media (max-width:900px){.lab .wrap{grid-template-columns:1fr}.panel{position:static;order:-1}.choices{grid-template-columns:1fr}}
 @media (max-width:480px){.wrap{padding:0 16px}.sheet{font-size:13px}.sheet td.txt button{font-size:12px;line-height:1.15;padding:0 5px;white-space:normal}.sheet td button{padding:0 5px}.sheet th.rn{width:24px;min-width:24px}.sheet thead tr.names th{font-size:10px;padding:6px 3px;letter-spacing:0}}
 </style>
@@ -568,9 +588,10 @@ footer{border-top:2px solid var(--ink);padding:14px 0 26px;font:400 12px/1.6 var
     <ul class="cards" id="cards"></ul>
   </div>
 </section>
-<footer><div class="wrap">Excel Crime Lab is a learning game. It is not affiliated with Microsoft or with any company named in a case.</div></footer>
+<footer><div class="wrap">Excel Crime Lab is a learning game. It is not affiliated with Microsoft or with any company named in a case. Free and open source: <a href="https://github.com/rahulgxc-bot/excel-crime-lab">code on GitHub</a>.</div></footer>
 
-<script src="vendor/xlsx.full.min.js"></script>
+<!-- Only the scanner needs this large file, so the cases do not wait for it. -->
+<script src="vendor/xlsx.full.min.js" id="xlsxLib" async fetchpriority="low" onerror="this.dataset.failed=1"></script>
 <script src="js/app.js"></script>
 <script src="js/case01.js"></script>
 <script src="js/case02.js"></script>

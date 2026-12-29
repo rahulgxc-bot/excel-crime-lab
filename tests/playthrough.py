@@ -116,12 +116,53 @@ async def run(width, height):
             check(tag + "scanner finds " + want, want in found, True)
         check(tag + "scanner finding count", len(found), 6)
 
+        # On a long sheet the buttons and the lab's answer must stay in sight
+        for n, cell, bar in (("04", "#c4-tbody button[data-c='D'][data-r='22']", "c4"), ("07", "#c7-tbody button[data-k='R44']", "c7")):
+            await open_case(n)
+            await pg.click(f"#{bar}-againBtn")
+            await pg.click(cell)
+            box = await pg.evaluate("k=>['flagBtn','note'].map(i=>{const r=document.getElementById(k+'-'+i).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})", bar)
+            check(tag + f"case {n} flag button and note stay in sight", box, [True, True])
+
         overflow = await pg.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
         check(tag + "no sideways page scroll", overflow, 0)
         check(tag + "no script errors", errors, [])
         await browser.close()
 
 
+async def slow_reader():
+    """The cases must not wait for the scanner's large library, and an early click on the sample must still work."""
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROME"], "args": ["--no-sandbox"]} if os.environ.get("CHROME") else {}
+        browser = await p.chromium.launch(**kw)
+        for fails_to_load in (False, True):
+            pg = await browser.new_page()
+            go = asyncio.Event()
+
+            async def hold(route):
+                await go.wait()
+                await (route.abort() if fails_to_load else route.continue_())
+
+            await pg.route("**/xlsx.full.min.js", hold)
+            await pg.goto(PAGE.as_uri(), wait_until="commit")
+            await pg.wait_for_selector("td[data-a='D8'] button")
+            check("reader still loading: case 01 is playable", await pg.evaluate("typeof window.XLSX"), "undefined")
+            await pg.click("#nav a[data-v='scanner']")
+            await pg.click("#s-sampleBtn")
+            check("reader still loading: says so", "Loading" in await pg.inner_text("#s-status"), True)
+            go.set()
+            if fails_to_load:
+                await pg.wait_for_selector("#s-status[data-k='bad']")
+                await pg.click("#s-sampleBtn")
+                check("reader failed: says so", "did not load" in await pg.inner_text("#s-status"), True)
+            else:
+                await pg.wait_for_selector("#s-results .sheetres li")
+                check("reader arrives: the early click still works", await pg.locator("#s-results .sheetres li").count(), 6)
+            await pg.close()
+        await browser.close()
+
+
+asyncio.run(slow_reader())
 for size in ((1440, 900), (375, 780)):
     asyncio.run(run(*size))
 print("\n%d failed" % len(fails) if fails else "\nall checks passed")

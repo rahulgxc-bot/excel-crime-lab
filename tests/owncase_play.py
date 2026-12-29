@@ -177,6 +177,7 @@ async def run(browser, width, height):
 
     # Keyboard only: open, move, flag, answer, name the cause
     await pg.click("#nav a[data-v='scanner']")
+    await pg.wait_for_selector("#v-scanner:not([hidden])")   # a hidden button cannot take focus
     active = "document.activeElement.id||document.activeElement.dataset.a||document.activeElement.dataset.own"
     await line("B12").locator("button[data-own=ask]").focus()
     await pg.keyboard.press("Enter")

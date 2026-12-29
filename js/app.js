@@ -46,7 +46,17 @@ var XL=window.XL={
       return "<li class='open' style='--tag:"+k.c+"'><div class='n'>Case "+k.n+" <em>"+(best?"Solved · "+best:"Open")+"</em></div><h3><a href='#case-"+k.n+"'>"+k.t+"</a></h3><p>"+k.b+"</p></li>";
     }).join("");
   },
+  /* Keeps the note, and the buttons directly above it, together in one bar that can stay in sight. */
+  dock:function(){
+    [].forEach.call(document.querySelectorAll(".exhibit>.note"),function(note){
+      var bar=document.createElement("div"),many=note.parentNode.querySelector(".filelist"),up;
+      bar.className="dock";note.parentNode.insertBefore(bar,note);
+      while(!many&&(up=bar.previousElementSibling)&&/^(tools|fbar)$/.test(up.className))bar.insertBefore(up,bar.firstChild);
+      bar.appendChild(note);
+    });
+  },
   boot:function(){
+    XL.dock();
     document.getElementById("nav").innerHTML="<span>Case</span>"+CASES.map(function(k){
       return "<a href='#case-"+k.n+"' data-v='case-"+k.n+"' style='--c:"+k.c+"' aria-label='Case "+k.n+": "+k.t+"'>"+k.n+"</a>";}).join("")+"<a href='#scanner' data-v='scanner'>Scan your sheet</a>";
     CASES.forEach(function(k){var v=document.getElementById("v-case-"+k.n);if(v)v.style.setProperty("--tag",k.c);});

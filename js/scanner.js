@@ -30,10 +30,22 @@ function show(title,sheets,wb){
   status("Done. "+all.length+" finding"+(all.length===1?"":"s")+".");
 }
 function status(t,bad){var e=$("s-status");e.textContent=t;e.dataset.k=bad?"bad":"";}
-function lib(){ if(window.XLSX)return window.XLSX; status("The spreadsheet reader did not load. Check your connection and reload the page.",true);return null; }
+/* The reader is a large file that loads after the game, so a quick click may have to wait for it. */
+function lib(then){
+  if(window.XLSX){then(window.XLSX);return;}
+  var tag=document.getElementById("xlsxLib"),gone=function(){status("The spreadsheet reader did not load. Check your connection and reload the page.",true);};
+  if(!tag||tag.dataset.failed){gone();return;}
+  status("Loading the spreadsheet reader …");
+  waiting=then;
+  if(!lib.wired){lib.wired=true;
+    tag.addEventListener("load",function(){var f=waiting;waiting=null;if(f)lib(f);});
+    tag.addEventListener("error",function(){tag.dataset.failed="1";gone();});}
+}
+var waiting=null;
 function readFile(file){
-  var X=lib();if(!X||!file)return;
+  if(!file)return;
   if(file.size>40*1024*1024){status("This file is larger than 40 MB. Save a smaller copy and try again.",true);return;}
+  lib(function(X){
   status("Reading "+file.name+" …");
   var fr=new FileReader();
   fr.onerror=function(){status("The browser could not read this file.",true);};
@@ -45,6 +57,7 @@ function readFile(file){
     catch(e){$("s-results").hidden=true;status("Could not open this file as a spreadsheet. Use .xlsx, .xls, .ods or .csv. A password-protected file must be unlocked first.",true);}
   };
   fr.readAsArrayBuffer(file);
+  });
 }
 $("s-file").addEventListener("change",function(e){readFile(e.target.files[0]);e.target.value="";});
 var dz=$("s-drop");
@@ -52,7 +65,7 @@ var dz=$("s-drop");
 ["dragleave","drop"].forEach(function(t){dz.addEventListener(t,function(e){e.preventDefault();dz.classList.remove("over");});});
 dz.addEventListener("drop",function(e){if(e.dataTransfer&&e.dataTransfer.files[0])readFile(e.dataTransfer.files[0]);});
 window.OwnCase.wire($("s-results"));
-$("s-sampleBtn").addEventListener("click",function(){var X=lib();if(!X)return;var wb=sample(X);show("Sample: Sales Q3 (invented, with planted mistakes)",scanWorkbook(X,wb),wb);});
+$("s-sampleBtn").addEventListener("click",function(){lib(function(X){var wb=sample(X);show("Sample: Sales Q3 (invented, with planted mistakes)",scanWorkbook(X,wb),wb);});});
 
 XL.reg("scan",function(){},function(){return null;});
 XL.scan=core;
