@@ -252,9 +252,10 @@ async def run(browser, width, height):
     check("the case is not a registered module", [m for m in kept["mods"] if "own" in m], [])
     check("nothing from the files is kept", [t for t in (SECRET, "onerror", "Sales Q3", "Islands", "Highlands", "=SUM", "B12", "47000") if t in dump], [])
     check("no score is saved for an own case", [k for k in kept["ls"] if "own" in k], [])
-    check("the copied result names only kind, score and rank", kept["copied"], [
-        "Excel Crime Lab, a case from my own sheet: Range stops early. Solved with 65/100. Rank: Field analyst.",
-        "Excel Crime Lab, a case from my own sheet: Range stops early. Solved with 100/100. Rank: Chief examiner."])
+    scanner = " https://rahulgxc-bot.github.io/excel-crime-lab/#scanner"
+    check("the copied result shares only kind, score, rank and the public scanner", kept["copied"], [
+        "Excel Crime Lab, a case from my own sheet: Range stops early. Solved with 65/100. Rank: Field analyst." + scanner,
+        "Excel Crime Lab, a case from my own sheet: Range stops early. Solved with 100/100. Rank: Chief examiner." + scanner])
     check("no network request after loading", [u for u in requests if not u.startswith("file:")], [])
     check("no script errors", errors, [])
     await ctx.close()

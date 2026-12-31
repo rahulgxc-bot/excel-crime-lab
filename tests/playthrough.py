@@ -106,6 +106,18 @@ async def run(width, height):
             await pg.click("#c7-flagBtn")
         await pg.click("#c7-choices button[data-id='cover']")
         check(tag + "case 07 perfect run", await solved(pg, "c7-"), "100")
+        await pg.evaluate("""() => {
+            window.copied = [];
+            Object.defineProperty(navigator, 'clipboard', {
+                value: {writeText: async text => window.copied.push(text)}
+            });
+        }""")
+        for index, key in enumerate(["", "b-", "c3-", "c4-", "c5-", "c6-", "c7-"], 1):
+            await open_case(f"{index:02}")
+            await pg.click(f"#{key}copyBtn")
+            result = await pg.evaluate("window.copied.at(-1)")
+            url = f"https://rahulgxc-bot.github.io/excel-crime-lab/#case-{index:02}"
+            check(tag + f"case {index} result links to its case", result.endswith(" " + url), True)
         check(tag + "case 07 repaired total", await pg.inner_text("#c7-tbody tr:last-child td:nth-child(3)"), "989,784,770")
 
         # Scanner: the sample holds six planted findings
