@@ -10,7 +10,10 @@ XL.makeCase=function(cfg){
   view.className="view";view.id="v-case-"+cfg.n;view.hidden=true;view.style.setProperty("--tag",cfg.color);
   view.innerHTML=
   "<section class='hero'><div class='wrap'><div><p class='caseno'>Case "+cfg.n+"</p><h1>"+cfg.title+"</h1><p class='lede'>"+cfg.lede+"</p></div>"+
-  "<aside class='tagcard' aria-label='Evidence tag'><h2>Evidence tag</h2><dl>"+cfg.tag.map(function(t){return "<dt>"+t[0]+"</dt><dd>"+t[1]+"</dd>";}).join("")+"</dl></aside></div></section>"+
+  "<aside class='tagcard' aria-label='Evidence tag'><h2>Evidence tag</h2><dl>"+cfg.tag.map(function(t){
+    var reveal=t[0]==="Error"?" data-reveal hidden":"";
+    return "<dt"+reveal+">"+t[0]+"</dt><dd"+reveal+">"+t[1]+"</dd>";
+  }).join("")+"</dl></aside></div></section>"+
   "<main class='lab'><div class='wrap'><section class='exhibit' aria-labelledby='"+id("exh")+"'>"+
     "<div class='exhead'><h2 id='"+id("exh")+"'>"+cfg.exTitle+"</h2><small>"+cfg.exSmall+"</small></div>"+
     "<div class='tools'>"+cfg.tools+"</div>"+
@@ -50,6 +53,7 @@ XL.makeCase=function(cfg){
     $("hintBtn").hidden=S.step>3;
     $("choices").innerHTML=cfg.causes.map(function(c){var no=S.tried.indexOf(c.id)>-1;return "<button class='btn' type='button' data-id='"+c.id+"'"+(no?" data-x='no' disabled":"")+">"+c.t+"</button>";}).join("");
     $("closed").hidden=S.step<4;
+    view.querySelectorAll("[data-reveal]").forEach(function(el){el.hidden=S.step<4;});
     if(S.step>=4){$("finalScore").textContent=S.score;$("rankName").textContent=XL.rank(S.score);XL.best("case"+cfg.n,S.score,$("best"));}
     cfg.draw(api);
     XL.save();
