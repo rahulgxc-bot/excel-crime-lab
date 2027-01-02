@@ -55,6 +55,10 @@ r = run("more"); ok("a folder: every workbook, no lock files", (r.out.match(/^FI
 has("a folder: says that a CSV file was left out", r, "1 CSV file in the folder not read");
 has("a CSV file is read when named", run("more/list.csv"), "4 cells read");
 has("the built-in sample", run("--sample"), "3 to fix, 2 to check, 1 note.");
+[["gst-bills", "D13", "Number stored as text"], ["salary-sheet", "F12", "Typed number among formulas"], ["stock-sheet", "F13", "Formula differs from its neighbours"]].forEach(function (e) {
+  var f = JSON.parse(run(path.join(root, "examples", e[0] + ".xlsx"), "--json").out)[0].findings;
+  ok("README example " + e[0] + ": only the planted mistake", f.length === 1 && f[0].cell === e[1] && f[0].kind === e[2], JSON.stringify(f));
+});
 r = run("--what"); ok("an unknown option stops", r.code === 2, r.code);
 
 fs.rmSync(dir, { recursive: true });

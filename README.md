@@ -111,6 +111,30 @@ The skill only reads your file. It changes nothing unless you ask, and then it w
 
 **What Claude sees.** The scanner itself makes no network requests. But Claude reads what it prints, including cells from your sheet, so those cells become part of your conversation with Claude. For a file that must not leave your computer, use the [web page](https://rahulgxc-bot.github.io/excel-crime-lab/#scanner) instead.
 
+### Examples
+
+Three made-up files, each with one planted mistake. Claude got the file and the question, and was not told what was wrong. Download a file, ask the same question and compare.
+
+**1. A bill the total never added** · [gst-bills.xlsx](https://github.com/rahulgxc-bot/excel-crime-lab/raw/main/examples/gst-bills.xlsx)
+
+<p align="center"><img src="docs/example-gst-bills.png" alt="Asked to check gst-bills.xlsx. Cell D13 holds 84500 as text, so the taxable total shows 4,66,100. It should be 5,50,600." width="826"></p>
+
+Claude also noticed that taxable value plus tax came to 5,51,571 while the bill total said 6,36,071.
+
+**2. A full month's pay for 21 days** · [salary-sheet.xlsx](https://github.com/rahulgxc-bot/excel-crime-lab/raw/main/examples/salary-sheet.xlsx)
+
+<p align="center"><img src="docs/example-salary-sheet.png" alt="Asked if anything is wrong in salary-sheet.xlsx. Cell F12 holds a typed 18,600 for 21 paid days. Net pay falls from 2,72,300 to 2,66,300." width="826"></p>
+
+It did not call this certain. If someone agreed to pay Hari for the whole month, the days are wrong and the pay is right, so it said to ask first.
+
+**3. Goods sent back but still counted** · [stock-sheet.xlsx](https://github.com/rahulgxc-bot/excel-crime-lab/raw/main/examples/stock-sheet.xlsx)
+
+<p align="center"><img src="docs/example-stock-sheet.png" alt="Asked why the stock value looks too high. Cell F13 leaves out 30 returned rolls. Stock value falls from 2,71,755 to 2,22,255." width="826"></p>
+
+It also asked for a shelf count, because 30 returned out of 80 bought is far more than for any other item.
+
+<sub>Each file was checked once, on 2 January 2027. The pictures are drawn from the files and shorten what Claude said. Your answer will be worded differently.</sub>
+
 ## Tried on 20,872 real office files
 
 When Enron was investigated, its email became public, and thousands of working spreadsheets came with it. The scanner has been run on every .xls file in the [SheetJS copy of that collection](https://github.com/SheetJS/enron_xls):
