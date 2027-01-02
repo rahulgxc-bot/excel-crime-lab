@@ -5,7 +5,7 @@ var TYPES=["Data feed","Office lease","Software licence","Service agreement","Tr
 var HIDDEN={6:1,7:1,8:1,13:1,14:1,15:1,16:1,20:1};      // sheet rows that arrive hidden, all marked N
 var ROWS=[];for(var r=2;r<=23;r++)ROWS.push({r:r,id:"LC-"+(4100+r*37),party:"Counterparty "+("0"+(r-1)).slice(-2),type:TYPES[(r*5)%6],inc:HIDDEN[r]?"N":"Y"});
 var WANTED=ROWS.filter(function(x){return x.inc==="Y";}).length,ALL=ROWS.length;
-var api=XL.makeCase({
+XL.makeCase({
   n:"03",key:"c3",color:"#46d39a",plain:"Rows nobody could see",
   title:"Rows <span>nobody</span> could see",
   lede:"September 2008. A bank is buying what is left of a collapsed rival, and a list of contracts must reach the court before midnight. The list arrives as a spreadsheet. It goes out as a PDF. <strong>Find what the PDF contains that the buyer never chose.</strong>",

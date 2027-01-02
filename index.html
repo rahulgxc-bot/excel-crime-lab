@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Excel Crime Lab: a detective game about real spreadsheet disasters</title>
 <meta name="description" content="A detective game about real spreadsheet disasters. Seven playable cases and a scanner for your own Excel files. Runs in the browser, nothing is uploaded.">
 <meta property="og:title" content="Excel Crime Lab">
@@ -593,8 +594,8 @@ footer{border-top:2px solid var(--ink);padding:14px 0 26px;font:400 12px/1.6 var
 <footer><div class="wrap">Excel Crime Lab is a learning game. It is not affiliated with Microsoft or with any company named in a case. Free and open source: <a href="https://github.com/rahulgxc-bot/excel-crime-lab">code on GitHub</a>.</div></footer>
 
 <!-- Only the scanner needs this large file, so the cases do not wait for it. -->
-<script src="vendor/xlsx.full.min.js" id="xlsxLib" async fetchpriority="low" onerror="this.dataset.failed=1"></script>
 <script src="js/app.js"></script>
+<script src="vendor/xlsx.full.min.js" id="xlsxLib" async fetchpriority="low"></script>
 <script src="js/case01.js"></script>
 <script src="js/case02.js"></script>
 <script src="js/engine.js"></script>
@@ -606,6 +607,6 @@ footer{border-top:2px solid var(--ink);padding:14px 0 26px;font:400 12px/1.6 var
 <script src="js/scan-core.js"></script>
 <script src="js/owncase.js"></script>
 <script src="js/scanner.js"></script>
-<script>XL.boot();</script>
+<script src="js/boot.js"></script>
 </body>
 </html>
