@@ -1,0 +1,27 @@
+name: Tests
+# Runs on every push and pull request, so a change that breaks a case or the scanner shows up before it is merged.
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Scanner, own-case and skill checks
+        run: for t in tests/*.test.js; do node "$t"; done
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: Play every case in a real browser
+        run: python tests/playthrough.py
+      - name: Play a case made from your own sheet
+        run: python tests/owncase_play.py

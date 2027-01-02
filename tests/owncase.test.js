@@ -35,7 +35,7 @@ function fair(ws, f, k) {
   /* Range cases: changing a wrong row must change the total, changing the right one must not. */
   var m = /^Which of these (row|column)s does the \w+ in/.exec(k.ask);
   if (m) k.options.forEach(function (o) {
-    var at = X.utils.decode_cell(k.cell), rg = /([A-Z]+)\$?(\d+):/.exec(ws[k.cell].f), id = o.t.split(" ")[1];
+    var rg = /([A-Z]+)\$?(\d+):/.exec(ws[k.cell].f), id = o.t.split(" ")[1];
     var hot = m[1] === "row" ? rg[1] + id : id + rg[2];
     var val = function (add) { return function (r, c) { var a = X.utils.encode_cell({ r: r, c: c }), x = ws[a]; return !x || x.v === undefined ? undefined : x.t === "n" ? x.v + (a === hot ? add : 0) : String(x.v); }; };
     var before = own.calc(ws[k.cell].f, val(0)), after = own.calc(ws[k.cell].f, val(1e6));

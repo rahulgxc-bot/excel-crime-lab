@@ -5,7 +5,7 @@ var C=["United States","United Kingdom","Sweden","Spain","Portugal","Norway","Ne
 var LOW=[4.0,2.6,3.6,2.9,4.5,3.4,2.5,4.1,7.3,5.4,4.4,4.0,3.9,4.9,3.8,3.5,2.0,4.2,5.2,3.2];
 var MID=[3.4,2.2,2.9,3.1,2.5,5.1,2.9,2.6,4.0,2.1,4.5,0.3,0.9,2.7,2.4,1.7,3.6,2.0,3.0,4.9];
 var HIGH=[-2.0,2.4,0.4,-0.9,1.1,0.6,-1.4,1.3,0.7,1.0,2.4,2.9,-0.6,-1.9,-1.2,2.4,3.0,2.6,2.9,3.8];
-var DATA={B:LOW,C:MID,D:HIGH},NAME={B:"Low debt",C:"Middle debt",D:"High debt"};
+var DATA={B:LOW,C:MID,D:HIGH};
 var END={B:21,C:21,D:16},LAST=21,AVG=22;
 var avg=function(col,end){var a=DATA[col].slice(0,end-1);return a.reduce(function(x,y){return x+y;},0)/a.length;};
 var f1=function(n){return (Math.round(n*10)/10).toFixed(1);};

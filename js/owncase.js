@@ -654,7 +654,7 @@ function name(i){
   else{S.tried.push(i);lose(10);say("bad",c.why+" (−10)");draw();nextButton("choices");}
 }
 function draw(){
-  var sel=S.sel?cellAt(S.sel):null,li=$("steps").children,last=K.rows.length-1;
+  var sel=S.sel?cellAt(S.sel):null,li=$("steps").children;
   for(var n=0;n<3;n++)li[n].dataset.s=S.step>n+1?"done":S.step===n+1?"now":"todo";
   $("score").textContent=S.score;
   var gapC=function(j){return j>0&&K.cols[j]-K.cols[j-1]>1;},wide=K.cols.length+1+K.cols.filter(function(c,j){return gapC(j);}).length;

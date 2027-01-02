@@ -1,6 +1,9 @@
 /* Shared helpers, saved state and the three-view router. */
 (function(){
 "use strict";
+/* The spreadsheet reader loads after this file. If it fails before the scanner is listening, remember that.
+   Load errors do not bubble, so this listens in the capture phase. */
+addEventListener("error",function(e){var t=e.target;if(t&&t.id==="xlsxLib")t.dataset.failed="1";},true);
 var CASES=[
  {n:"01",c:"#f2c230",t:"The $24 million paste",b:"TransAlta, 2003. A bid column lands one row out of place."},
  {n:"02",c:"#ff9a4a",t:"The 65,536th row",b:"Public Health England, 2020. The sheet was full and nobody was told."},

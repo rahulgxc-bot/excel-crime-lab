@@ -47,6 +47,20 @@ OTHERS = """()=>{
   return XLSX.write(wb,{type:'base64',bookType:'xlsx'})}"""
 
 
+
+async def until(pg, expression, timeout=30):
+    """Waits until the expression is true in the page.
+
+    Playwright's own wait_for_function runs its check with eval inside the page, which the page's
+    content security policy forbids. evaluate() goes through the browser's debugger and is not affected.
+    """
+    for _ in range(int(timeout / 0.05)):
+        if await pg.evaluate(expression):
+            return
+        await asyncio.sleep(0.05)
+    raise TimeoutError("never became true: " + expression)
+
+
 async def run(browser, width, height):
     ctx = await browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce")
     ctx.set_default_timeout(5000)
@@ -183,7 +197,7 @@ async def run(browser, width, height):
     await pg.keyboard.press("Enter")
     check("keys: the question takes focus", await pg.evaluate(active), "yes")
     await pg.keyboard.press("Enter")
-    await pg.wait_for_function("document.activeElement.id==='own-title'")
+    await until(pg, "document.activeElement.id==='own-title'")
     check("keys: the sheet is one Tab stop", await pg.locator("#own-tbody button[tabindex='0']").count(), 1)
     await pg.locator("#own-tbody button[tabindex='0']").focus()
     for key in ["ArrowLeft", "ArrowUp"] + ["ArrowDown"] * 11 + ["End", "Home", "ArrowRight"]:
@@ -203,7 +217,7 @@ async def run(browser, width, height):
     check("keys: focus goes to the verdict", await pg.evaluate(active), "own-verdictHead")
     await pg.locator("#own-choices button").filter(has_text="The range stops before").first.focus()
     await pg.keyboard.press("Enter")
-    await pg.wait_for_function("document.activeElement.id==='own-cc'")
+    await until(pg, "document.activeElement.id==='own-cc'")
     check("keys: solved without a mouse", await pg.inner_text("#own-finalScore"), "95")
 
     # The card is given the kind, the score and the rank, and draws no other words
@@ -218,7 +232,7 @@ async def run(browser, width, height):
     data = base64.b64decode(await pg.evaluate(OTHERS))
     await pg.click("#nav a[data-v='scanner']")
     await pg.set_input_files("#s-file", {"name": "others.xlsx", "mimeType": "application/octet-stream", "buffer": data})
-    await pg.wait_for_function("document.querySelector('#s-results h2').textContent==='others.xlsx'")
+    await until(pg, "document.querySelector('#s-results h2').textContent==='others.xlsx'")
     for addr, clue, cause, code in (("C8", "Row 2", "The range starts one row too low", "=SUM(C2:C7)"), ("C10", "Row 2", "The total leaves out one of its parts", "=C2+C5+C8")):
         await open_case(addr)
         await flag(addr)
@@ -232,7 +246,7 @@ async def run(browser, width, height):
     data = base64.b64decode(await pg.evaluate(HOSTILE, [IMG, SECRET]))
     await pg.click("#nav a[data-v='scanner']")
     await pg.set_input_files("#s-file", {"name": f"{SECRET}{IMG}.xlsx".replace("/", ""), "mimeType": "application/octet-stream", "buffer": data})
-    await pg.wait_for_function("document.querySelector('#s-results h2').textContent.includes('Zebra')")
+    await until(pg, "document.querySelector('#s-results h2').textContent.includes('Zebra')")
     await open_case("B9")
     await flag("B9")
     await pg.locator("#own-opts button").get_by_text("Row 7", exact=True).click()
